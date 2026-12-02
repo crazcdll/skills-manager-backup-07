@@ -110,7 +110,7 @@ HTTP 与 run 的关联在该传输下尚不可用；不得把客户端 request_c
 需要执行观测时使用 runSkill 或显式传入 observation；不要额外包两层 start/finish。
 ## 查询目录与固定版本拉取
 
-使用公共入口，无需仓库、MIS 或登录。目录按规则集分页；读取后续页直到覆盖 `total`。只有 `downloadable: true` 的版本具有完整材料；下载时传目录返回的完整 `release_id`。
+使用公共入口，无需仓库、MIS 或登录。目录按规则集分页；读取后续页直到覆盖 `total`。选择 `downloadable: true` 的版本，下载时传目录返回的完整 `release_id`。指定版本没有 `AGENTS.md` 时仍安装规则正文，安装结果会提示缺少索引，不会生成或借用其他版本的索引。正文缺失或内容哈希校验失败仍会阻止安装。
 
 ```shell
 mt-code-standards catalog --page 1 --page-size 100 --json

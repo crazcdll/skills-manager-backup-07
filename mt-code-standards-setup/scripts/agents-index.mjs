@@ -30,8 +30,12 @@ export function validateAgentsIndexes(body, releaseRefs, fail = (_, message) => 
     }
     seen.add(entry.rule_set_id);
     const index = entry.index;
+    const missingReleaseIndex = body.snapshot?.resolver_version === 'explicit-rule-bundle/v1'
+      && index?.origin === 'unavailable' && index.source_path === 'AGENTS.md'
+      && index.content === null && index.content_hash === null && Array.isArray(entry.bindings) && entry.bindings.length === 0
+      && Array.isArray(index.warnings) && index.warnings.length === 1 && index.warnings[0]?.code === 'missing';
     if (!object(index) || index.schema_version !== AGENTS_INDEX_CONTRACT
-      || !['git', 'upload'].includes(index.origin) || typeof index.source_path !== 'string'
+      || (!['git', 'upload'].includes(index.origin) && !missingReleaseIndex) || typeof index.source_path !== 'string'
       || !(index.content === null || typeof index.content === 'string')
       || (index.content === null ? index.content_hash !== null : index.content_hash !== `sha256:${hash(index.content)}`)
       || (typeof index.content === 'string' && Buffer.byteLength(index.content, 'utf8') > AGENTS_INDEX_MAX_BYTES)

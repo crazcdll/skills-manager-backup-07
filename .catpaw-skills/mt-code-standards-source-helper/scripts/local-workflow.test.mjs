@@ -18,8 +18,8 @@ const commit = 'a'.repeat(40);
 async function readyDraft(source, files) {
   const units = await buildSourceUnits(source, files);
   return { schema_version: 'source-helper-draft/v1', content: {
-    documents: [{ document_ref: 'document_one', source_ref: source.files[0].source_ref, title: '异常处理', description: '捕获和包装异常时查阅', category_key: 'engineering', subcategory_key: 'general', rule_type: 'Model Request', content: [{ type: 'rule', rule_ref: 'rule_one' }] }],
-    rules: [{ rule_ref: 'rule_one', document_ref: 'document_one', title: '保留异常链', execution_level: 'mandatory', category_key: 'engineering', subcategory_key: 'general', rule_type: 'Model Request', tech_stacks: ['java'], stages: ['coding','cr'], applicability_tags: [], body: [{ type: 'markdown', text: units.map((unit) => unit.text).join(''), provenance: { origin: 'source_extract', unit_refs: units.map((unit) => unit.unit_ref), reason: '' } }], omissions: [{ role: 'good', reason: '合成夹具不包含示例' }, { role: 'bad', reason: '合成夹具不包含示例' }] }],
+    documents: [{ document_ref: 'document_one', source_ref: source.files[0].source_ref, title: '异常处理', description: '捕获和包装异常时查阅', category_key: 'JAVA', category_name: 'Java', rule_type: 'Model Request', content: [{ type: 'rule', rule_ref: 'rule_one' }] }],
+    rules: [{ rule_ref: 'rule_one', document_ref: 'document_one', title: '保留异常链', execution_level: 'mandatory', category_key: 'JAVA', category_name: 'Java', rule_type: 'Model Request', tech_stacks: ['java'], stages: ['coding','cr'], applicability_tags: [], body: [{ type: 'markdown', text: units.map((unit) => unit.text).join(''), provenance: { origin: 'source_extract', unit_refs: units.map((unit) => unit.unit_ref), reason: '' } }], omissions: [{ role: 'good', reason: '合成夹具不包含示例' }, { role: 'bad', reason: '合成夹具不包含示例' }] }],
     coverage: units.map((unit) => ({ unit_ref: unit.unit_ref, disposition: 'included', targets: ['rule_one'], reason: '' })),
     resolutions: [{ question_ref: 'omission_confirmed', kind: 'omission', decision: '同意保留示例为空', explanation: '仅合成自动测试，不代表真实用户确认', affected_refs: ['rule_one'] }],
   }, index_entries: [{ group: '异常处理', name: '异常链', scene: '捕获和包装异常时', document_ref: 'document_one' }], open_questions: [] };
@@ -121,6 +121,35 @@ test('materialized draft has one canonical body, generated evidence and a file t
   await assert.rejects(verifyReaderEvidence({manifest,content:material.content},material.payload),/单元/);
 });
 
+test('primary categories are reviewed per document and rule, accept custom codes and reject mixed contracts', async () => {
+  const sourcePackage = await minimalPackage();
+  const { source } = JSON.parse(new TextDecoder().decode(sourcePackage.get('manifest.json')));
+  const files = new Map(source.files.map((file) => [file.package_path, sourcePackage.get(file.package_path)]));
+  const draft = await readyDraft(source, files);
+  const build = () => materializeDraft({request:{}, source, files, draft});
+  const rule = draft.content.rules[0];
+  Object.assign(rule, {category_key:'HOTEL', category_name:'酒店业务'});
+  const material = await build();
+  assert.equal(material.content.schema_version, 'rule-local-content/v2');
+  assert.equal(material.validation, null);
+  const {html} = await renderPreview(material);
+  assert.match(html, /文件推荐主分类：JAVA · Java/u);
+  assert.match(html, /推荐主分类:<\/dt><dd>HOTEL · 酒店业务/u);
+  for (const code of [null, 'D', 'data', 'DATA_II', 'A1', '工单', 'A'.repeat(33)]) {
+    rule.category_key = code;
+    assert.equal((await build()).validation.path, '/content/rules/0/category_key');
+  }
+  Object.assign(rule, {category_key:'JAVA', category_name:'其他含义'});
+  assert.equal((await build()).validation.path, '/content/rules/0/category_name');
+  rule.category_name = 'Java'; rule.subcategory_key = 'general';
+  assert.equal((await build()).validation.path, '/content/rules/0/subcategory_key');
+  delete rule.subcategory_key;
+  for (const name of [' ', ' 安全', '安全\n编码', 'x'.repeat(101)]) {
+    draft.content.documents[0].category_name = name;
+    assert.equal((await build()).validation.path, '/content/documents/0/category_name');
+  }
+});
+
 test('AGENTS parser accepts the platform four-column file index', () => {
   const rows = agentsRows('# 规则集索引\n\n## 文件级索引\n\n| 分类 | 规则文件 | Rule UID 范围 | 触发场景 |\n| --- | --- | --- | --- |\n| Java | `L2-rules.md` | 待平台分配 | 集合使用 |\n');
   assert.deepEqual(rows, [{ name: 'Java', scene: '集合使用', reference: 'L2-rules.md', line: 7 }]);
@@ -176,6 +205,10 @@ test('CLI synthetic full flow cannot package before explicit current preview con
     assert.equal(run('confirm','--workspace',work,'--preview-digest',preview.result.preview_digest,'--user-confirmed').status,0);
     assert.equal(run('package','--workspace',work,'--output',join(root,'final.zip')).status,0);
     const validated=run('validate','--package',join(root,'final.zip'));assert.equal(validated.status,0);assert.equal(validated.result.source_verified,false);assert.equal(validated.result.publishable,false);
+    draft.content.rules[0].category_key = 'j1'; await writeFile(join(work,'draft.json'),canonical(draft));
+    assert.equal(run('confirm','--workspace',work,'--preview-digest',preview.result.preview_digest,'--user-confirmed').result.code,'DRAFT_NOT_READY');
+    draft.content.rules[0].category_key = 'DEP'; draft.content.rules[0].category_name = '依赖管理'; await writeFile(join(work,'draft.json'),canonical(draft));
+    assert.equal(run('confirm','--workspace',work,'--preview-digest',preview.result.preview_digest,'--user-confirmed').result.code,'PREVIEW_STALE');
     draft.open_questions=[{question_ref:'recheck',message:'新的判断需确认'}];await writeFile(join(work,'draft.json'),canonical(draft));
     assert.equal(run('package','--workspace',work,'--output',join(root,'stale.zip')).result.code,'DRAFT_NOT_READY');
   }finally{await rm(root,{recursive:true,force:true});}

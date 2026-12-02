@@ -264,6 +264,7 @@ if (body.execution?.execution_agent !== "cli"
   || body.execution?.skill_name !== null
   || body.execution?.skill_version !== null
   || body.execution?.client_type !== "cli"
+  || body.execution?.client_name !== ${JSON.stringify(packageInfo.name)}
   || body.execution?.client_version !== ${JSON.stringify(packageInfo.version)}) process.exit(42);
 if (args.includes("--dry-run")) {
   process.stdout.write(JSON.stringify({

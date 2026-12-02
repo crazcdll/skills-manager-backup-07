@@ -38,6 +38,10 @@ const LEGACY_BUNDLE_SCHEMA = "effective-rule-bundle/v1";
 const BUNDLE_SCHEMA = "effective-rule-bundle/v2";
 const STAGED_BUNDLE_SCHEMA = "effective-rule-bundle/v3";
 const LAYOUT_BUNDLE_SCHEMA = "effective-rule-bundle/v4";
+const EXPLICIT_SCHEMA = "explicit-rule-bundle/v1";
+const EXPLICIT_LOCAL_SCHEMA = "mt-explicit-rule-bundle-manifest/v1";
+const explicitDigest = ({ resolver_version, stage, manifest_hash, agents_indexes_hash, dependency_hash, release_refs }) =>
+  sha256Hex(canonicalJson({ resolver_version, stage, manifest_hash, agents_indexes_hash, dependency_hash, release_refs }));
 export const LOCAL_LAYOUT = "scope-domain-ruleset/v1";
 const FLAT_L1_LAYOUT = "domain-flat/v2";
 const PREVIOUS_FLAT_L1_LAYOUT = "domain-flat/v1";
@@ -473,6 +477,37 @@ export const prepareSyncRequest = async ({
   });
 };
 
+// Friday writes a flat, indented metadata mapping into the installed SKILL.md.
+// The source's top-level version is independent of the Friday publication.
+export const readSkillMetadata = async (skillUrl = new URL("../SKILL.md", import.meta.url)) => {
+  const unknown = { skillName: null, skillVersion: null };
+  let contents;
+  try { contents = await readFile(skillUrl, "utf8"); } catch { return unknown; }
+  const frontmatter = contents.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u)?.[1];
+  if (!frontmatter) return unknown;
+  const lines = frontmatter.split(/\r?\n/u).filter(line => !/^\s*(?:#|$)/u.test(line));
+  const scalar = (rows, key) => {
+    const matches = rows.filter(line => line.startsWith(key + ":"));
+    if (matches.length !== 1) return null;
+    const value = matches[0].slice(key.length + 1).trim().match(/^(?:"([\w.-]+)"|'([\w.-]+)'|([\w.-]+))(?:\s+#.*)?$/u);
+    return value ? (value[1] ?? value[2] ?? value[3]) : null;
+  };
+  const skillName = scalar(lines, "name");
+  if (!EXECUTION_SKILL_NAMES.has(skillName)) return unknown;
+  const headers = lines.filter(line => line.startsWith("metadata:"));
+  let version = null;
+  if (headers.length === 1 && /^metadata:\s*(?:#.*)?$/u.test(headers[0])) {
+    const children = [];
+    for (const line of lines.slice(lines.indexOf(headers[0]) + 1)) {
+      if (!line.startsWith(" ")) break;
+      children.push(line);
+    }
+    const indent = children[0]?.match(/^ +/u)?.[0].length;
+    if (indent) version = scalar(children.map(line => line.slice(indent)), "skillhub.version");
+  }
+  return { skillName, skillVersion: /^V[1-9]\d{0,126}$/u.test(version ?? "") ? version : null };
+};
+
 export const normalizePullExecution = (value = {}) => {
   const pullId = text(value.pullId) || randomUUID();
   const agent = text(value.agent) || "unknown";
@@ -497,7 +532,7 @@ export const assertRuleResponseBudget = (body, { allowAgentsIndexes = false, ser
   }
   const withIndexes = allowAgentsIndexes && isObject(body) && Array.isArray(body.agents_indexes);
   let baseBody = withIndexes ? Object.fromEntries(Object.entries(body).filter(([key]) => key !== "agents_indexes")) : body;
-  if (allowAgentsIndexes && body?.schema_version === "rule-bundle-resolution/v1" && isObject(body.bundle)) {
+  if (allowAgentsIndexes && ["rule-bundle-resolution/v1", "rule-bundle-resolution/v2"].includes(body?.schema_version) && isObject(body.bundle)) {
     assertRuleResponseBudget(body.bundle, { allowAgentsIndexes: true, serviceLabel });
     baseBody = { ...body, bundle: Object.fromEntries(Object.entries(body.bundle).filter(([key]) => key !== "agents_indexes")) };
   }
@@ -802,11 +837,11 @@ const assertCanonicalL2PathBindings = (releaseRefs, relativePaths) => {
   }
 };
 
-const validateBundle = (body, knownSnapshotId, expectedStage = "", requireLayout = false) => {
-  const layout = body?.schema_version === LAYOUT_BUNDLE_SCHEMA;
+const validateBundle = (body, knownSnapshotId, expectedStage = "", requireLayout = false, explicit = false) => {
+  const layout = body?.schema_version === (explicit ? EXPLICIT_SCHEMA : LAYOUT_BUNDLE_SCHEMA);
   if (requireLayout && !layout) fail("RULE_BUNDLE_LAYOUT_UNSUPPORTED", "规则包服务尚未支持 scope-domain-ruleset/v1 新目录合同，请先升级服务端；本地规则未修改");
   const expectedSchema = requireLayout ? LAYOUT_BUNDLE_SCHEMA : expectedStage ? STAGED_BUNDLE_SCHEMA : BUNDLE_SCHEMA;
-  const acceptedSchemas = expectedStage
+  const acceptedSchemas = explicit ? [EXPLICIT_SCHEMA] : expectedStage
     ? [STAGED_BUNDLE_SCHEMA, LAYOUT_BUNDLE_SCHEMA]
     : [LEGACY_BUNDLE_SCHEMA, BUNDLE_SCHEMA, LAYOUT_BUNDLE_SCHEMA];
   if (!isObject(body) || !acceptedSchemas.includes(body.schema_version)) {
@@ -829,12 +864,12 @@ const validateBundle = (body, knownSnapshotId, expectedStage = "", requireLayout
   }
   const pathOrder = currentVersion ? binaryPathOrder : (left, right) => left.localeCompare(right, "en");
   const repository = snapshot.repository;
-  if (
+  if (!explicit && (
     !isObject(repository)
     || !text(repository.repository_id)
     || !text(repository.canonical_key)
     || !DOMAINS.has(repository.standard_domain)
-  ) {
+  )) {
     fail("RULE_BUNDLE_REPOSITORY_INVALID", "规则包仓库身份或领域无效");
   }
   if (!SHA256_PATTERN.test(text(snapshot.snapshot_id)) || !SHA256_PATTERN.test(text(snapshot.manifest_hash))) {
@@ -847,9 +882,8 @@ const validateBundle = (body, knownSnapshotId, expectedStage = "", requireLayout
   const hasAgentsIndexes = validateAgentsIndexes(body, releaseRefs, fail);
   const snapshotProjection = {
     ...(currentVersion ? { resolver_version: body.schema_version } : {}),
-    repository_id: repository.repository_id,
-    canonical_key: repository.canonical_key,
-    standard_domain: repository.standard_domain,
+    ...(!explicit ? {repository_id: repository.repository_id, canonical_key: repository.canonical_key,
+      standard_domain: repository.standard_domain} : {}),
     manifest_hash: snapshot.manifest_hash,
     ...(snapshot.agents_indexes_hash ? { agents_indexes_hash: snapshot.agents_indexes_hash } : {}),
     release_refs: releaseRefs,
@@ -858,6 +892,10 @@ const validateBundle = (body, knownSnapshotId, expectedStage = "", requireLayout
       dependency_hash: snapshot.dependency_hash,
     } : {}),
   };
+  if (explicit && (!hasAgentsIndexes || !Array.isArray(body.agents_indexes) || body.agents_indexes.length !== releaseRefs.length
+    || body.agents_indexes.some(e => !e.index.content?.trim()))) {
+    fail("RULE_BUNDLE_AGENTS_INDEX_INVALID", "指定版本的规则集缺少完整索引");
+  }
   if (sha256Hex(canonicalJson(snapshotProjection)) !== snapshot.snapshot_id) {
     fail("RULE_BUNDLE_SNAPSHOT_HASH_MISMATCH", "规则包 snapshot_id 校验失败");
   }
@@ -914,6 +952,9 @@ const validateBundle = (body, knownSnapshotId, expectedStage = "", requireLayout
     assertCanonicalL2PathBindings(releaseRefs, normalizedFiles.map((file) => file.relative_path));
   }
 
+  if (explicit && releaseRefs.some(ref => !normalizedFiles.some(f => f.rule_set_id === ref.rule_set_id && f.release_id === ref.release_id))) {
+    fail("RULE_BUNDLE_FILES_MISSING", "指定版本的规则集缺少正文");
+  }
   const totalBytes = normalizedFiles.reduce((sum, file) => sum + file.byte_size, 0);
   if (snapshot.total_bytes !== totalBytes) fail("RULE_BUNDLE_TOTAL_BYTES_MISMATCH", "规则包总字节数校验失败");
   const projection = normalizedFiles.map(({ relative_path, rule_set_id, release_id, sha256, byte_size }) => ({
@@ -1074,7 +1115,7 @@ const readBootstrapManifest = async (repoRoot) => {
 };
 
 const isNamedLocalManifest = (manifest) => manifest?.local_layout === LOCAL_LAYOUT
-  && [LEGACY_LAYOUT_LOCAL_MANIFEST_SCHEMA, PREVIOUS_LAYOUT_LOCAL_MANIFEST_SCHEMA, LAYOUT_LOCAL_MANIFEST_SCHEMA, UNIFIED_LOCAL_SCHEMA].includes(manifest.schema_version);
+  && [LEGACY_LAYOUT_LOCAL_MANIFEST_SCHEMA, PREVIOUS_LAYOUT_LOCAL_MANIFEST_SCHEMA, LAYOUT_LOCAL_MANIFEST_SCHEMA, UNIFIED_LOCAL_SCHEMA, EXPLICIT_LOCAL_SCHEMA].includes(manifest.schema_version);
 const isNamedBootstrapManifest = (manifest) => manifest?.local_layout === LOCAL_LAYOUT
   && [LEGACY_LAYOUT_BOOTSTRAP_LOCAL_MANIFEST_SCHEMA, LAYOUT_BOOTSTRAP_LOCAL_MANIFEST_SCHEMA, UNIFIED_L1_LOCAL_SCHEMA].includes(manifest.schema_version);
 const hasAgentsManifestFields = (manifest) => ["agents_index_renderer", "agents_index_contract", "agents_indexes_hash", "agents_indexes",
@@ -1090,6 +1131,7 @@ const validateOptionalAgentsManifest = (manifest, required = false) =>
     ? validateAgentsManifest(manifest, { indexPlacement: manifestIndexPlacement(manifest) }) : true;
 
 const isFlatLocalManifest = (manifest) => [
+  EXPLICIT_LOCAL_SCHEMA,
   LEGACY_FLAT_LOCAL_MANIFEST_SCHEMA,
   FLAT_LOCAL_MANIFEST_SCHEMA,
   LEGACY_AGENTS_LOCAL_MANIFEST_SCHEMA,
@@ -1151,7 +1193,7 @@ const isLayoutManagedPath = (value, l1Layout = FLAT_L1_LAYOUT, relativeL1 = fals
 
 const localFilesForBundle = (bundle, { indexPlacement = RULESET_INDEX_PLACEMENT, l1Layout = FLAT_L1_LAYOUT, relativeRenderer = L1_RELATIVE_RENDERER } = {}) => {
   const relativeL1 = usesRelativeL1Paths(relativeRenderer);
-  const layout = bundle.snapshot.resolver_version === LAYOUT_BUNDLE_SCHEMA;
+  const layout = [EXPLICIT_SCHEMA, LAYOUT_BUNDLE_SCHEMA].includes(bundle.snapshot.resolver_version);
   const versionTwo = bundle.snapshot.resolver_version !== LEGACY_BUNDLE_SCHEMA;
   const directoryOwners = new Map();
   const refs = normalizeReleaseRefs(bundle.snapshot.release_refs, layout);
@@ -1244,6 +1286,7 @@ const localFilesForBundle = (bundle, { indexPlacement = RULESET_INDEX_PLACEMENT,
 };
 
 const validateLocalManifestStructure = (manifest) => {
+  const explicit = manifest?.schema_version === EXPLICIT_LOCAL_SCHEMA;
   if (manifest?.schema_version === UNIFIED_LOCAL_SCHEMA) return validateResolutionManifest(manifest)
     && validateLocalManifestStructure({ ...manifest, schema_version: LAYOUT_LOCAL_MANIFEST_SCHEMA });
   if (
@@ -1256,14 +1299,13 @@ const validateLocalManifestStructure = (manifest) => {
       LEGACY_AGENTS_LOCAL_MANIFEST_SCHEMA,
       AGENTS_LOCAL_MANIFEST_SCHEMA,
       LAYOUT_LOCAL_MANIFEST_SCHEMA,
+      EXPLICIT_LOCAL_SCHEMA,
     ].includes(manifest.schema_version)
     || !SHA256_PATTERN.test(text(manifest.snapshot_id))
     || !SHA256_PATTERN.test(text(manifest.manifest_hash))
-    || !DOMAINS.has(manifest.standard_domain)
-    || !isObject(manifest.repository)
-    || manifest.repository.standard_domain !== manifest.standard_domain
-    || !text(manifest.repository.repository_id)
-    || !text(manifest.repository.canonical_key)
+    || (explicit ? manifest.repository != null : (!DOMAINS.has(manifest.standard_domain)
+      || !isObject(manifest.repository) || manifest.repository.standard_domain !== manifest.standard_domain
+      || !text(manifest.repository.repository_id) || !text(manifest.repository.canonical_key)))
     || !Array.isArray(manifest.managed_files)
     || !isObject(manifest.managed_file_hashes)
     || !isObject(manifest.managed_file_sizes)
@@ -1273,7 +1315,7 @@ const validateLocalManifestStructure = (manifest) => {
   if (!validManifestL1Layout(manifest)) return false;
   if (manifest.schema_version === LAYOUT_LOCAL_MANIFEST_SCHEMA && !layout) return false;
   const bundleSchema = manifestBundleSchema(manifest);
-  if (![LEGACY_BUNDLE_SCHEMA, BUNDLE_SCHEMA, STAGED_BUNDLE_SCHEMA, LAYOUT_BUNDLE_SCHEMA].includes(bundleSchema)) return false;
+  if (explicit ? bundleSchema !== EXPLICIT_SCHEMA : ![LEGACY_BUNDLE_SCHEMA, BUNDLE_SCHEMA, STAGED_BUNDLE_SCHEMA, LAYOUT_BUNDLE_SCHEMA].includes(bundleSchema)) return false;
   if (!layout && bundleSchema === LAYOUT_BUNDLE_SCHEMA) return false;
   if (!flat && (manifest.schema_version === LOCAL_MANIFEST_SCHEMA
     ? manifest.resolver_version !== BUNDLE_SCHEMA
@@ -1281,9 +1323,9 @@ const validateLocalManifestStructure = (manifest) => {
   if (flat && (
     manifest.local_layout !== (layout ? LOCAL_LAYOUT : FLAT_LOCAL_LAYOUT)
     || !isObject(manifest.managed_file_sources)
-    || (layout && (!isObject(manifest.managed_file_releases) || bundleSchema !== LAYOUT_BUNDLE_SCHEMA))
+    || (layout && (!isObject(manifest.managed_file_releases) || (!explicit && bundleSchema !== LAYOUT_BUNDLE_SCHEMA)))
   )) return false;
-  const stage = [FLAT_LOCAL_MANIFEST_SCHEMA, LEGACY_AGENTS_LOCAL_MANIFEST_SCHEMA, AGENTS_LOCAL_MANIFEST_SCHEMA, LAYOUT_LOCAL_MANIFEST_SCHEMA].includes(manifest.schema_version)
+  const stage = [EXPLICIT_LOCAL_SCHEMA, FLAT_LOCAL_MANIFEST_SCHEMA, LEGACY_AGENTS_LOCAL_MANIFEST_SCHEMA, AGENTS_LOCAL_MANIFEST_SCHEMA, LAYOUT_LOCAL_MANIFEST_SCHEMA].includes(manifest.schema_version)
     ? normalizeDeliveryStage(manifest.stage)
     : "";
   if (bundleSchema === STAGED_BUNDLE_SCHEMA || (layout && stage)) {
@@ -1316,6 +1358,9 @@ const validateLocalManifestStructure = (manifest) => {
   if (sha256Hex(canonicalJson(projection)) !== manifest.manifest_hash) return false;
   if (projection.reduce((sum, file) => sum + file.byte_size, 0) !== manifest.total_bytes) return false;
   const releaseRefs = normalizeReleaseRefs(manifest.release_refs, layout);
+  if (explicit && (!stage || !layout || manifest.standard_domain !== domainOfRefs(releaseRefs)
+    || !isCurrentAgentsIndexRenderer(manifest) || !validateOptionalAgentsManifest(manifest, true)
+    || !SHA256_PATTERN.test(text(manifest.server_snapshot_id)))) return false;
   if (versionTwo) {
     try {
       assertCanonicalL2PathBindings(releaseRefs, projection.map((file) => file.relative_path));
@@ -1330,6 +1375,21 @@ const validateLocalManifestStructure = (manifest) => {
       files: projection, agents_indexes: manifest.agents_indexes }, { indexPlacement, l1Layout: manifestL1Layout(manifest), relativeRenderer: manifest.agents_index_renderer ?? null });
     if (canonicalJson(Object.fromEntries(derived.map(file => [file.local_relative_path, file.source_relative_path])))
       !== canonicalJson(manifest.managed_file_sources)) return false;
+  }
+  if (explicit) {
+    if (explicitDigest({ ...manifest, release_refs: releaseRefs }) !== manifest.snapshot_id || manifest.scope !== "explicit") return false;
+    const selected = checkSelections(manifest.selections);
+    const ids = new Set(selected.map(s => s.rule_set_id));
+    const subset = releaseRefs.filter(ref => ids.has(ref.rule_set_id));
+    if (canonicalJson(selectionPairs(subset)) !== canonicalJson(selected) || !Array.isArray(manifest.pull_index_order)
+      || manifest.pull_index_order.length !== ids.size || new Set(manifest.pull_index_order).size !== ids.size
+      || !SHA256_PATTERN.test(text(manifest.pull_dependency_hash))) return false;
+    const indexesById = new Map(manifest.agents_indexes.map(e => [e.rule_set_id,e]));
+    const indexes = manifest.pull_index_order.map(id => ids.has(id) ? indexesById.get(id) : null);
+    if (indexes.some(e => !e)) return false;
+    return explicitDigest({resolver_version:EXPLICIT_SCHEMA, stage, release_refs:subset,
+      dependency_hash:manifest.pull_dependency_hash, agents_indexes_hash:sha256Hex(canonicalJson(indexes)),
+      manifest_hash:sha256Hex(canonicalJson(projection.filter(f=>ids.has(f.rule_set_id))))}) === manifest.server_snapshot_id;
   }
   const snapshotProjection = {
     ...(bundleSchema !== LEGACY_BUNDLE_SCHEMA ? { resolver_version: bundleSchema } : {}),
@@ -1466,17 +1526,18 @@ const validateBootstrapManifestFiles = async (repoRoot, manifest) => {
 };
 
 const buildLocalManifest = (bundle) => {
-  const domain = bundle.snapshot.repository.standard_domain;
+  const explicit = bundle.snapshot.resolver_version === EXPLICIT_SCHEMA;
+  const domain = explicit ? domainOfRefs(bundle.snapshot.release_refs) : bundle.snapshot.repository.standard_domain;
   const localFiles = localFilesForBundle(bundle);
   const managedFiles = localFiles.map((file) => file.local_relative_path);
   return {
-    schema_version: LAYOUT_LOCAL_MANIFEST_SCHEMA,
+    schema_version: explicit ? EXPLICIT_LOCAL_SCHEMA : LAYOUT_LOCAL_MANIFEST_SCHEMA,
     local_layout: LOCAL_LAYOUT,
     local_l1_layout: FLAT_L1_LAYOUT,
     resolver_version: bundle.snapshot.resolver_version || LEGACY_BUNDLE_SCHEMA,
     snapshot_id: bundle.snapshot.snapshot_id,
     manifest_hash: bundle.snapshot.manifest_hash,
-    repository: {
+    repository: explicit ? null : {
       repository_id: bundle.snapshot.repository.repository_id,
       canonical_key: bundle.snapshot.repository.canonical_key,
       standard_domain: domain,
@@ -1620,14 +1681,14 @@ const agentsReceipt = (manifest) => ({
 const installReadyBundle = async (repoRoot, bundle, previousManifest, bootstrapManifest = null, resolution = null) => {
   const mdpRoot = path.join(repoRoot, ".mdp");
   const rulesRoot = path.join(repoRoot, ".mdp", "rules");
-  const domain = bundle.snapshot.repository.standard_domain;
+  const explicit = bundle.snapshot.resolver_version === EXPLICIT_SCHEMA;
   await mkdir(mdpRoot, { recursive: true });
   await assertNoSymlink(mdpRoot, repoRoot);
   if (await exists(rulesRoot)) await assertNoSymlink(rulesRoot, mdpRoot);
 
   // Domain changes are valid only for a verified formal bundle that resolves to
   // the exact repository already recorded in the trusted local manifest.
-  if (previousManifest && (
+  if (!explicit && previousManifest && (
     previousManifest.repository.repository_id !== bundle.snapshot.repository.repository_id
     || previousManifest.repository.canonical_key !== bundle.snapshot.repository.canonical_key
   )) {
@@ -1699,7 +1760,9 @@ const installReadyBundle = async (repoRoot, bundle, previousManifest, bootstrapM
       await mkdir(path.dirname(outputPath), { recursive: true });
       await writeFile(outputPath, file.content, "utf8");
     }
-    const manifest = { ...buildLocalManifest(bundle), ...(resolution ? { schema_version: UNIFIED_LOCAL_SCHEMA, resolution, resolution_hash: resolutionDigest(resolution, bundle.snapshot.snapshot_id) } : {}) };
+    const manifest = { ...buildLocalManifest(bundle), ...(explicit ? { ...resolution, scope:"explicit" } :
+      resolution ? { schema_version: UNIFIED_LOCAL_SCHEMA, resolution, resolution_hash: resolutionDigest(resolution, bundle.snapshot.snapshot_id) } : {}) };
+    if (explicit && !validateLocalManifestStructure(manifest)) fail("RULE_BUNDLE_LOCAL_MANIFEST_INVALID","新规则集与已有文件无法形成可核验的完整清单，未执行安装");
     await writeFile(stagedManifest, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 
     if (await exists(rulesRoot)) {
@@ -1925,6 +1988,139 @@ const serviceErrorDetails = (error) => {
   return { ...result, message: clean(error?.message) };
 };
 
+const domainOfRefs = refs => refs.every(ref => ref.standard_domain === refs[0].standard_domain) ? refs[0].standard_domain : null;
+const selectionPairs = refs => refs.map(({rule_set_id, release_id}) => ({rule_set_id, release_id}))
+  .sort((a, b) => binaryPathOrder(a.rule_set_id, b.rule_set_id));
+const validCatalogId = (v,max) => typeof v === "string" && !!v && v.length <= max && v.trim() === v && !/[\p{Cc}\p{Cf}]/u.test(v);
+const validIdPair = e => isObject(e) && validCatalogId(e.rule_set_id,160) && validCatalogId(e.release_id,512);
+const checkSelections = entries => {
+  if (!Array.isArray(entries) || entries.length < 1 || entries.length > 100 || entries.some(e =>
+    !validIdPair(e) || Object.keys(e).length !== 2) || new Set(entries.map(e => e.rule_set_id)).size !== entries.length) {
+    fail("rule_selection_invalid", "selections 需要 1–100 个唯一规则集，每项仅含 rule_set_id、release_id");
+  }
+  return selectionPairs(entries);
+};
+export const checkPublicMode = options => {
+  if (options.mode !== undefined && !["catalog", "explicit"].includes(options.mode)) fail("RULE_BUNDLE_ARGUMENT_INVALID", "--mode 仅支持 catalog 或 explicit");
+  if (!!options.selectionFile !== (options.mode === "explicit")) fail("rule_selection_invalid", "--mode explicit 必须与 --selection-file 同时使用");
+  if (options.mode && ((options.transport && options.transport !== "public") || options.mis || options.authAgent
+    || options.bootstrap || options.repositoryLocator !== undefined || (options.mode === "explicit" && options.domain))) {
+    fail("RULE_BUNDLE_ARGUMENT_INVALID", "规则集目录和固定版本拉取使用 public，不接受身份、仓库或自动选择参数");
+  }
+};
+const checkCatalogPage = (value, fallback, max) => {
+  const n = value === undefined ? fallback : Number(value);
+  if (!Number.isSafeInteger(n) || n < 1 || n > max) fail("rule_request_invalid", "目录页码或每页数量超出有效范围");
+  return n;
+};
+const publicJson = async ({ gatewayUrl = DEFAULT_GATEWAY, body, resourcePath, fetchImpl = globalThis.fetch, observation }) => {
+  if (new URL(validateGatewayUrl(gatewayUrl)).pathname !== GATEWAY_PATHNAME) fail("resolution_contract_not_supported", "公开规则集查询和拉取需要 rule-distribution 网关");
+  const result = await serviceRequest({ gatewayUrl, body, resourcePath, fetchImpl, publicRequest: true,
+    setupRunId: observation?.runId, observation, serviceLabel: "公开规则服务" });
+  if (!result.ok) {
+    const details = serviceErrorDetails(result.body?.error);
+    const code = result.body?.error?.code;
+    throw new RuleBundleError(/^[a-z][a-z0-9_]{0,99}$/u.test(code || "") ? code : `RULE_BUNDLE_HTTP_${result.status}`,
+      details.message || "公开规则服务未完成请求，请检查服务版本。", details);
+  }
+  return result.body;
+};
+export const queryPublicRuleSets = async ({ gatewayUrl, domain, scopeLevel, page, pageSize, fetchImpl } = {}) => {
+  if ((domain && !DOMAINS.has(domain)) || (scopeLevel && !["L1", "L2"].includes(scopeLevel))) fail("rule_request_invalid", "目录筛选的领域或层级无效");
+  const body = { schema_version: "rule-set-catalog-query/v1", standard_domain: domain || null,
+    scope_level: scopeLevel || null, include_releases: true, include_retired: true,
+    page: checkCatalogPage(page, 1, 1000000), page_size: checkCatalogPage(pageSize, 100, 100) };
+  const result = await publicJson({ gatewayUrl, resourcePath: "/v1/public/rule-sets/query", body, fetchImpl });
+  if (result?.schema_version !== "rule-set-catalog/v1" || result.page !== body.page || result.page_size !== body.page_size
+    || !Number.isSafeInteger(result.total) || result.total < 0 || !Array.isArray(result.items) || result.items.length > body.page_size
+    || result.items.some(item => !isObject(item) || !text(item.rule_set_id) || !text(item.display_name)
+      || !["L1","L2"].includes(item.scope_level) || !DOMAINS.has(item.standard_domain) || !Array.isArray(item.releases)
+      || item.releases.some(r => !isObject(r) || !validIdPair({rule_set_id:item.rule_set_id,release_id:r.release_id})))) {
+    fail("RULE_CATALOG_RESPONSE_INVALID", "公开规则目录的契约、分页或版本信息不完整");
+  }
+  return result;
+};
+
+// Keep unselected releases in the same atomic install and re-derive local paths
+// for the union (two L1 sets in one domain may need separate index directories).
+const mergeExplicitInstall = async (root, bundle, previous) => {
+  if (!previous) return bundle;
+  if (!previous.managed_file_releases) fail("RULE_BUNDLE_LOCAL_MANIFEST_INVALID", "旧清单没有规则文件版本归属，请选择独立输出目录");
+  const selected = new Set(bundle.snapshot.release_refs.map(ref => ref.rule_set_id));
+  const retained = previous.release_refs.filter(ref => !selected.has(ref.rule_set_id));
+  if (!retained.length) return bundle;
+  const files = [...bundle.files];
+  for (const localPath of previous.managed_files) {
+    const identity = previous.managed_file_releases[localPath];
+    if (selected.has(identity.rule_set_id)) continue;
+    const content = await readFile(path.join(root, ".mdp", "rules", ...localPath.split("/")), "utf8");
+    files.push({ ...identity, relative_path: previous.managed_file_sources[localPath], content,
+      sha256: previous.managed_file_hashes[localPath], byte_size: previous.managed_file_sizes[localPath] });
+  }
+  files.sort((a,b) => binaryPathOrder(a.relative_path,b.relative_path));
+  const indexes = [...(previous.agents_indexes || []).filter(e => !selected.has(e.rule_set_id)), ...bundle.agents_indexes]
+    .sort((a,b) => binaryPathOrder(a.rule_set_id,b.rule_set_id));
+  const snapshot = { ...bundle.snapshot,
+    release_refs: normalizeReleaseRefs([...retained, ...bundle.snapshot.release_refs], true),
+    dependency_hash: sha256Hex(canonicalJson({ previous: previous.snapshot_id, incoming: bundle.snapshot.snapshot_id })),
+    agents_indexes_hash: sha256Hex(canonicalJson(indexes)), total_bytes: files.reduce((n,f) => n + f.byte_size,0),
+    manifest_hash: sha256Hex(canonicalJson(files.map(({relative_path,rule_set_id,release_id,sha256,byte_size}) =>
+      ({relative_path,rule_set_id,release_id,sha256,byte_size})))) };
+  snapshot.snapshot_id = explicitDigest(snapshot);
+  return validateBundle({schema_version:EXPLICIT_SCHEMA,status:"ready",snapshot,files,agents_indexes:indexes}, "", snapshot.stage, true, true);
+};
+
+export const syncExplicitRuleBundle = async ({ gatewayUrl, selectionFile, selections: specified, stage, cwd = process.cwd(),
+  repoRoot, outputDir, execution, fetchImpl, observation } = {}) => {
+  if (!DELIVERY_STAGES.has(stage)) fail("rule_parameters_invalid", "请指定 --stage design、coding 或 cr");
+  let selected = specified;
+  if (selectionFile) {
+    try {
+      const file = path.resolve(cwd, selectionFile);
+      const stat = await lstat(file);
+      if (!stat.isFile() || stat.size > 128 * 1024) throw new Error();
+      const payload = JSON.parse(await readFile(file, "utf8"));
+      if (!isObject(payload) || Object.keys(payload).length !== 1 || !Object.hasOwn(payload, "selections")) throw new Error();
+      selected = payload.selections;
+    } catch { fail("rule_selection_invalid", "选择文件应为含 selections 数组的 JSON 文件，且不得超过 128 KiB"); }
+  }
+  const selections = checkSelections(selected);
+  const root = await canonicalizeOutputRoot(path.resolve(cwd, outputDir || repoRoot || "."));
+  await assertNoSymlink(path.join(root, ".mdp", "rules"), root);
+  const formal = await readLocalManifest(root), baselineState = await readBootstrapManifest(root);
+  const formalExists = await exists(path.join(root, ".mdp", "rules", MANIFEST_NAME));
+  if ((formalExists && !await validateLocalManifestFiles(root, formal).catch(() => false))
+    || (baselineState.exists && !await validateBootstrapManifestFiles(root, baselineState.value).catch(() => false))
+    || (formalExists && baselineState.exists)) fail("RULE_BUNDLE_LOCAL_MANIFEST_INVALID", "已有清单或受管文件校验失败，请核对输出目录");
+  const previous = formal || baselineState.value;
+  const known = formal?.schema_version === EXPLICIT_LOCAL_SCHEMA && formal.stage === stage
+    && canonicalJson(checkSelections(formal.selections)) === canonicalJson(selections) ? formal.server_snapshot_id : null;
+  const sourceDirectory = path.resolve(cwd, text(repoRoot) || ".");
+  const target = {source:"local_directory",display_name:repositoryRootFromGit(sourceDirectory) || sourceDirectory};
+  const body = {schema_version:"rule-bundle-resolve/v2",scope:"explicit",stage,selections,standard_domain:null,
+    repository_locator:null,bundle_contract:LOCAL_LAYOUT,agents_index_contract:AGENTS_INDEX_CONTRACT,target,
+    execution:normalizeUnifiedExecution(execution), known_snapshot:known ? {bundle_kind:"explicit",snapshot_id:known} : null};
+  observation?.request(body.execution.pull_id);
+  const result = await publicJson({gatewayUrl, resourcePath:"/v1/public/rule-bundles/resolve",body,fetchImpl,observation});
+  if (result?.schema_version !== "rule-bundle-resolution/v2" || result.stage !== stage || result.bundle_kind !== "explicit"
+    || result.delivery_mode !== "explicit" || result.selection_reason !== "explicit_release_selection"
+    || result.pull_id !== body.execution.pull_id || !/^[A-Za-z0-9._:-]{1,128}$/u.test(result.request_id || "")
+    || result.target?.source !== target.source || result.target?.display_name !== target.display_name || result.target?.canonical_key !== null
+    || canonicalJson(checkSelections(result.selections)) !== canonicalJson(selections)) fail("RULE_BUNDLE_RESOLUTION_INVALID", "响应的选择、目标或执行身份与请求不一致");
+  const fetched = validateBundle(result.bundle, known, stage, true, true);
+  if (canonicalJson(selectionPairs(fetched.snapshot.release_refs)) !== canonicalJson(selections)
+    || result.standard_domain !== domainOfRefs(fetched.snapshot.release_refs)) fail("RULE_BUNDLE_RESOLUTION_INVALID", "实际包的规则集、发布版本或领域与选择不一致");
+  observation?.phase("install");
+  const manifest = fetched.status === "not_modified" ? formal : await installReadyBundle(root,
+    await mergeExplicitInstall(root, fetched, previous), formal, baselineState.value, {server_snapshot_id:fetched.snapshot.snapshot_id,selections,
+      pull_dependency_hash:fetched.snapshot.dependency_hash, pull_index_order:fetched.agents_indexes.map(e=>e.rule_set_id)});
+  return { schema_version:"mt-rule-bundle-install/v2", bundle_kind:"explicit", delivery_mode:"explicit", selection_reason:result.selection_reason,
+    stage, standard_domain: result.standard_domain, status:fetched.status === "ready" ? "installed" : "not_modified",
+    request_id:result.request_id,pull_id:body.execution.pull_id,local_layout:LOCAL_LAYOUT,selections,
+    snapshot_id:fetched.snapshot.snapshot_id,installed_snapshot_id:manifest.snapshot_id,release_refs:fetched.snapshot.release_refs,
+    managed_files:manifest.managed_files,total_bytes:manifest.total_bytes,...agentsReceipt(manifest) };
+};
+
 export const syncUnifiedRuleBundle = async ({ gatewayUrl, token, repositoryLocator, repoRoot, outputDir, cwd,
   domain, stage, bootstrap = false, execution, publicPull = false, mis, fetchImpl = globalThis.fetch, requestTransport, observation,
 } = {}) => {
@@ -1936,6 +2132,7 @@ export const syncUnifiedRuleBundle = async ({ gatewayUrl, token, repositoryLocat
   const root = prepared.targetRoot;
   const formalExists = await exists(path.join(root, ".mdp", "rules", MANIFEST_NAME));
   const formal = await readLocalManifest(root);
+  if (formal?.schema_version === EXPLICIT_LOCAL_SCHEMA) fail("RULE_BUNDLE_MODE_CONFLICT", "该输出目录包含显式安装的规则；请使用显式模式更新，或选择其他输出目录");
   const baselineState = await readBootstrapManifest(root);
   const baseline = baselineState.value;
   if (formalExists && !await Promise.resolve().then(() => validateLocalManifestStructure(formal)).catch(() => false)) fail("RULE_BUNDLE_LOCAL_MANIFEST_INVALID", "本地正式规则清单非法，未修改现有文件");
@@ -2086,6 +2283,7 @@ export const syncEffectiveRuleBundle = async ({
   const locator = publicPull ? publicCanonicalKey : prepared.repositoryLocator;
   const previousManifestExists = await exists(path.join(absoluteRoot, ".mdp", "rules", MANIFEST_NAME));
   const previousManifest = await readLocalManifest(absoluteRoot);
+  if (previousManifest?.schema_version === EXPLICIT_LOCAL_SCHEMA) fail("RULE_BUNDLE_MODE_CONFLICT", "该输出目录包含显式安装的规则；请使用显式模式更新，或选择其他输出目录");
   const bootstrapState = await readBootstrapManifest(absoluteRoot);
   let bootstrapManifest = null;
   if (bootstrapState.exists) {
@@ -2292,6 +2490,7 @@ const parseArgs = (argv) => {
 
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
+  const skill = await readSkillMetadata();
   const tokenEnv = args.tokenEnv || "RULE_OBSERVABILITY_USER_TOKEN";
   const receipt = await syncEffectiveRuleBundle({
     gatewayUrl: args.gatewayUrl,
@@ -2307,7 +2506,7 @@ const main = async () => {
       pullId: args.pullId,
       agent: args.executionAgent,
       source: args.executionAgentSource,
-      skillVersion: args.skillVersion,
+      ...skill, clientType: "skill", clientName: skill.skillName, clientVersion: skill.skillVersion,
     },
   });
   process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);

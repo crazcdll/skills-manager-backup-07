@@ -70,5 +70,6 @@
 {"skillName":"ai-quality-cr-agent","sourceType":"mt-name","sourceId":"ai-quality-cr-agent","env":"prod","installedAt":"2026-11-27T07:56:52.009Z","targetDir":"/Users/crazcdll07/.catpaw-skills"}
 {"skillName":"ai-cr-forlocal","sourceType":"mt-name","sourceId":"ai-cr-forlocal","env":"prod","installedAt":"2026-11-27T07:56:53.615Z","targetDir":"/Users/crazcdll07/.catpaw-skills"}
 {"skillName":"mt-code-standards","sourceType":"mt-name","sourceId":"mt-code-standards","env":"prod","installedAt":"2026-11-27T07:56:54.820Z","targetDir":"/Users/crazcdll07/.catpaw-skills"}
-{"skillName":"mt-code-standards-setup","sourceType":"mt-name","sourceId":"mt-code-standards-setup","env":"prod","installedAt":"2026-11-27T07:56:55.921Z","targetDir":"/Users/crazcdll07/.catpaw-skills"}
-{"skillName":"mt-code-standards-source-helper","sourceType":"mt-name","sourceId":"mt-code-standards-source-helper","env":"prod","installedAt":"2026-11-27T07:56:56.990Z","targetDir":"/Users/crazcdll07/.catpaw-skills"}
+{"skillName":"mt-code-standards-source-helper","sourceType":"mt-name","sourceId":"mt-code-standards-source-helper","env":"prod","installedAt":"2026-11-27T13:27:21.224Z","targetDir":"/Users/crazcdll07/.catpaw-skills"}
+{"skillName":"yx-rules-bootstrap","sourceType":"mt-name","sourceId":"yx-rules-bootstrap","env":"prod","installedAt":"2026-12-01T07:01:35.755Z","targetDir":"/Users/crazcdll07/.catpaw-skills"}
+{"skillName":"mt-code-standards-setup","sourceType":"mt-name","sourceId":"mt-code-standards-setup","env":"prod","installedAt":"2026-12-02T02:12:45.206Z","targetDir":"/Users/crazcdll07/.catpaw-skills"}

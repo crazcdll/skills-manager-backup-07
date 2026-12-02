@@ -6,7 +6,7 @@ description: "按用户指定的仓库名称或当前 Git 仓库，从业务研�
 metadata:
   skillhub.creator: "zhangce07"
   skillhub.updater: "zhangce07"
-  skillhub.version: "V30"
+  skillhub.version: "V31"
   skillhub.source: "FRIDAY Skillhub"
   skillhub.skill_id: "141006"
   skillhub.high_sensitive: "false"
@@ -30,6 +30,15 @@ metadata:
 匿名分发依赖已部署的新数据库/Edge 合同和 `RULE_PUBLIC_PULL_ENABLED` 总开关，沿用共享匿名配额；限流/服务未就绪时停止，不反复重试或切换身份。
 
 ## 唯一执行方式
+
+用户指定一组规则集版本时，先用公共目录取得对应的完整 `release_id`，再交给同一 Runner：
+
+```shell
+node <skill_dir>/scripts/sync-effective-rules-with-sso.mjs --mode catalog --page 1 --page-size 100
+node <skill_dir>/scripts/sync-effective-rules-with-sso.mjs --mode explicit --selection-file selections.json --stage coding --output-dir ./project
+```
+
+选择文件是 `{"selections":[{"rule_set_id":"…","release_id":"…"}]}`。不传 MIS、仓库或订阅；混合领域或只选 L2 均可。只更新选中的已发布版本，保留其他受管规则和用户文件。目录查询无需 stage；有后续页时递增页码。服务不支持显式版本时停止，不换成仓库默认版本。
 
 先读取目标项目 AGENTS.md/CLAUDE.md 和工作区状态。本次仅管理 `.mdp/rules/` 下平台认领的规则和索引。
 
@@ -139,7 +148,7 @@ manifest 的 managed_file_releases、来源路径、Hash、大小及索引参与
 
 - 客户端仅发送仓库地址、领域阶段、协议/缓存、pull_id、执行工具和实际发行元数据；不上传源码、diff、分支、提示词、文件列表、模型或 Token 消耗。
 - 展示名由平台名→完整仓库名→来源绝对路径确定，配套 display_name_source；目录只保存一次，不用于 L2 匹配。
-- skill_name/skill_version 从实际运行目录 SKILL.md 读取，setup 包记录 setup 名称；读取失败为 null，不固定兜底。client_type/name/version 独立记录，CLI 不冒充 Skill。
+- Skill 拉取的名称来自实际安装目录的 SKILL.md，版本读取该文件 metadata 下的 `skillhub.version`（Friday 发布号，如 V30）。未安装或未记录 Friday 版本时版本为 null；不使用顶层 version 替代。独立 CLI 上报 npm 包名称和版本，Skill 字段为空。
 - public 未自报身份时为 anonymous；direct 为 verified_mis；显式匿名自报标记 self_reported，不提升为可信身份。public 携带的 anon key 只用于通过网关，不改变上述身份判定。
 - 服务端记录实际快照、Release、逐条规则 UID、总字节数、分发模式和原因。ready/not_modified 是分发结果，不代表本地安装成功。
 - 本地成功 receipt 为 mt-rule-bundle-install/v1，status=installed/not_modified；新版 Runner 将执行开始与安装终态通过独立观测接口回传；旧版本仍仅有服务端下发回执。观测上报失败不改变下载或安装结果。

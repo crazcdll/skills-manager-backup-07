@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import {
   RuleBundleError,
   EXECUTION_AGENTS,
+  checkPublicMode, queryPublicRuleSets, syncExplicitRuleBundle,
   prepareUnifiedSyncRequest as prepareSyncRequest,
   readLocalGitMis,
   syncUnifiedRuleBundle as syncEffectiveRuleBundle,
@@ -29,6 +30,8 @@ const HELP = `mt-code-standards ${packageInfo.version}
 
 用法：
   mt-code-standards pull [选项]
+  mt-code-standards catalog [--domain frontend|backend] [--scope-level L1|L2] [--page 1] [--page-size 100] [--json]
+  mt-code-standards pull --mode explicit --selection-file <JSON> --stage coding [--output-dir <目录>]
   mt-code-standards --help
   mt-code-standards --version
 
@@ -59,7 +62,8 @@ const argumentError = (message) => new RuleBundleError("RULE_BUNDLE_ARGUMENT_INV
 export const parseCliArgs = (argv) => {
   if (!argv.length || argv.includes("--help") || argv.includes("-h")) return { action: "help" };
   if (argv.length === 1 && ["--version", "-v"].includes(argv[0])) return { action: "version" };
-  if (argv[0] !== "pull") throw argumentError(`未知命令：${argv[0]}`);
+  if (!["pull","catalog"].includes(argv[0])) throw argumentError(`未知命令：${argv[0]}`);
+  const catalog = argv[0] === "catalog";
   const options = {
     json: false,
     bootstrap: false,
@@ -68,7 +72,8 @@ export const parseCliArgs = (argv) => {
     transportExplicit: false,
     mtcliService: DEFAULT_MTCLI_SERVICE,
   };
-  const valued = new Set([
+  const valued = new Set(catalog ? ["--domain","--scope-level","--page","--page-size","--gateway-url"] : [
+    "--mode", "--selection-file",
     "--repository", "--output-dir", "--repo-root", "--mis", "--domain", "--stage",
     "--gateway-url", "--pull-id", "--auth-agent", "--skill-version", "--execution-agent",
     "--transport", "--mtcli-service",
@@ -77,13 +82,19 @@ export const parseCliArgs = (argv) => {
   for (let index = 1; index < argv.length; index += 1) {
     const key = argv[index];
     if (key === "--json") { options.json = true; continue; }
+    if (catalog && !valued.has(key)) throw argumentError(`目录查询不接受：${key}`);
     if (key === "--bootstrap") { options.bootstrap = true; continue; }
     if (key === "--non-interactive") { options.nonInteractive = true; continue; }
     if (!valued.has(key) || index + 1 >= argv.length || argv[index + 1].startsWith("--")) {
       throw argumentError(`未知或缺值参数：${key}`);
     }
     const value = argv[index + 1];
-    if (key === "--repository") options.repositoryLocator = value;
+    if (key === "--mode") options.mode = value;
+    else if (key === "--selection-file") options.selectionFile = value;
+    else if (key === "--page") options.page = value;
+    else if (key === "--page-size") options.pageSize = value;
+    else if (key === "--scope-level") options.scopeLevel = value;
+    else if (key === "--repository") options.repositoryLocator = value;
     else if (key === "--output-dir") options.outputDir = value;
     else if (key === "--repo-root") options.repoRoot = value;
     else if (key === "--mis") options.mis = value;
@@ -118,7 +129,9 @@ export const parseCliArgs = (argv) => {
   if (options.transport !== "mtcli" && mtcliServiceProvided) {
     throw argumentError("--mtcli-service 仅能与 --transport mtcli 一起使用");
   }
-  return { action: "pull", options };
+  if (!catalog && options.mode === "catalog") throw argumentError("请使用 catalog 命令查询目录");
+  checkPublicMode(options);
+  return { action: catalog ? "catalog" : "pull", options };
 };
 
 const promptForMis = async (environment, nonInteractive = false) => {
@@ -166,6 +179,11 @@ export const runCli = async ({
     if (parsed.action === "help") { process.stdout.write(HELP); return 0; }
     if (parsed.action === "version") { process.stdout.write(`${packageInfo.version}\n`); return 0; }
     const options = parsed.options;
+    if (parsed.action === "catalog") {
+      const result = await queryPublicRuleSets({ ...options, fetchImpl });
+      process.stdout.write(`${JSON.stringify(result, null, options.json ? 0 : 2)}\n`);
+      return 0;
+    }
     observation?.update({ client_type: "cli", client_name: packageInfo.name, client_version: packageInfo.version,
       transport: options.transport, standard_domain: options.domain, stage: options.stage });
     const detected = detectExecutionAgent(environment);
@@ -174,6 +192,12 @@ export const runCli = async ({
     const execution = { agent, source: options.agent || detected.agent === "unknown" ? "runner_explicit_v1" : detected.source,
       skillName: null, skillVersion: null, clientType: "cli", clientName: packageInfo.name, clientVersion: packageInfo.version };
     const pullId = options.pullId || randomUUID();
+    if (options.mode === "explicit") {
+      const receipt = await syncExplicitRuleBundle({ ...options, cwd, execution:{ ...execution, pullId }, fetchImpl, observation });
+      await observation?.finish(receipt);
+      process.stdout.write(`${JSON.stringify(options.json ? { ok:true, receipt } : receipt, null, options.json ? 0 : 2)}\n`);
+      return 0;
+    }
     const prepared = await prepare({
       gatewayUrl: options.gatewayUrl,
       repositoryLocator: options.repositoryLocator,
@@ -288,7 +312,7 @@ const isDirectExecution = () => {
 
 if (isDirectExecution()) {
   // Help/version are not rule-install executions.
-  const passive = process.argv.slice(2).some(arg => ["--help", "-h", "--version", "-v"].includes(arg));
+  const passive = process.argv[2] === "catalog" || process.argv.slice(2).some(arg => ["--help", "-h", "--version", "-v"].includes(arg));
   let initial;
   try { initial = parseCliArgs(process.argv.slice(2)).options; } catch { /* runCli records the original failure */ }
   const detected = detectExecutionAgent(process.env);

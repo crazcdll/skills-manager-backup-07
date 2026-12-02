@@ -108,3 +108,19 @@ HTTP 与 run 的关联在该传输下尚不可用；不得把客户端 request_c
 队列故障、旧服务不支持、无网络均不影响安装。`MT_CODE_STANDARDS_OBSERVATION=off` 可关闭采集。
 测试运行该开关并注入观测 fetch，可避免访问线上服务。程序内调用 syncWithOfficialSso 不默认上报，
 需要执行观测时使用 runSkill 或显式传入 observation；不要额外包两层 start/finish。
+## 查询目录与固定版本拉取
+
+使用公共入口，无需仓库、MIS 或登录。目录按规则集分页；读取后续页直到覆盖 `total`。只有 `downloadable: true` 的版本具有完整材料；下载时传目录返回的完整 `release_id`。
+
+```shell
+mt-code-standards catalog --page 1 --page-size 100 --json
+mt-code-standards pull --mode explicit --selection-file selections.json --stage coding --output-dir ./project
+```
+
+`selections.json` 的格式如下，替换其中占位符。可以仅选 L2，或在一次请求中混合领域；一个规则集只能选一个版本。
+
+```json
+{"selections":[{"rule_set_id":"frontend-l1","release_id":"<完整版本标识>"}]}
+```
+
+显式模式按已校验的 manifest 更新所选规则集，保留其他受管规则和用户文件。回执的 `snapshot_id` 是这次下载，`installed_snapshot_id` 是保留其他规则集后的本地结果。显式安装目录继续用显式模式更新；如需切回按仓库自动选择，请指定独立输出目录。该功能依赖支持 `rule-bundle-resolve/v2` 的分发服务；旧服务不会自动回退为仓库拉取。

@@ -52,6 +52,20 @@ prepare 生成 source.json、sources/ 原件、source-receipt.json、semantic-in
 
 documents/rules 与机器 Schema 相同，唯块 provenance 使用 `{origin,unit_refs,reason}`，不手填 source_spans。每条 rule 都要有 `metadata`，字段对应单条规范 YAML：`ruleType`、`description`、`level`、`ruleTitle`、`ruleVersion`、`severity`、`language`、`framework`。新建 L2 固定 `level: L2`；`ruleSetId` 和 `owner` 是平台导入时才补入的字段，不能在本地包中伪造。缺省 metadata 时工具只为预览生成可追溯的默认值，用户确认前仍可修改。coverage 只写 `{unit_ref,disposition,targets,reason}`，工具从固定单元补 source_ref、范围与 Hash。content 的 schema_version、content_contract、agents_index 由工具生成，不能在草稿中手填。
 
+#### 主分类选择
+
+新草稿的每个 documents、rules 条目都写 `category_key`（2–32 个大写 ASCII 英文字母）和 `category_name`（1–100 个字符的单行可读名称）。同一规则集同一缩写使用同一个名称。一个文件可收录多个不同主分类的规则；按文件的主要职责选择文件分类，逐条按风险选择规则分类。两种序号由平台分别分配。本地不编正式号，不写 `subcategory_key` 或补 `general`。
+
+根据[规范 §4.1/5.1](https://km.sankuai.com/collabpage/2786025690)优先检查与正文匹配的方向。以下是推荐候选，允许自定义缩写和名称：
+
+| 方向 | 推荐分类 |
+| --- | --- |
+| 后端语言 | JAVA（Java 语言） |
+| 通用风险 | DB（数据库）、DEP（依赖管理）、SEC（安全编码）、HA（高可用）、ARCH（架构）、FUND（资金安全） |
+| 前端 | LANG（语言与类型）、UI（界面与交互）、STATE（状态管理）、DATA（数据处理）、PERF（性能）、PLAT（平台兼容） |
+
+先读要求及触发条件，识别此条规则主要防止的风险，再给出推荐缩写和可读名称；多个方向交叉时只选一个，关联关系保留在正文。不能仅凭文件名猜测或替用户确认。没有足够依据时在预览列出待确认项。用户可通过对话改分类，之后重新生成预览并确认。新草稿只生成 `rule-local-content/v2`；旧 `rule-local-content/v1` 已封包仍按原合同和哈希核验，旧未确认草稿应先补主分类再预览。
+
 旧草稿中成对的 `metadata.category` 和 `metadata.status` 会在重新生成预览时校验并从新输出中去掉，不改动草稿和来源快照。新预览需重新确认。已确认的旧包仍可原样校验和渲染，保留原字段、顺序及哈希，无需迁移。
 
 原文块示意（替换真实单元与内容）：

@@ -1,4 +1,4 @@
-import { CONTENT_SCHEMA, CONTENT_CONTRACT, RENDER_CONTRACT, canonical, manifestDigest, PackageContractError, utf8, decodeUtf8, sha256, validateRuleMetadata } from './package-contract.mjs';
+import { PRIMARY_CATEGORY_SCHEMA, CONTENT_CONTRACT, RENDER_CONTRACT, canonical, manifestDigest, PackageContractError, utf8, decodeUtf8, sha256, validateRuleMetadata } from './package-contract.mjs';
 import { CONVERSION_SCHEMA, validateConversion } from './conversion-contract.mjs';
 import { buildSourceUnits, parseHistoryTree, renderHistoryNode, verifyReaderEvidence } from './source-units.mjs';
 import { generateAgentsIndex } from './preview.mjs';
@@ -85,7 +85,7 @@ export async function materializeDraft({ request, source, files, draft }) {
     rule.body = await Promise.all((rule.body || []).map(convertBlock));
   }
   content.coverage = content.coverage.map((item) => { keys(item, ['unit_ref', 'disposition', 'targets', 'reason'], '/coverage'); const unit = units.get(item.unit_ref); if (!unit) fail('/coverage/unit_ref', '覆盖记录不属于固定读取器结果。'); return { source_ref: unit.source_ref, unit_ref: unit.unit_ref, byte_start: unit.byte_start, byte_end: unit.byte_end, disposition: item.disposition, targets: item.targets, reason: item.reason || '' }; });
-  content.schema_version = CONTENT_SCHEMA; content.content_contract = CONTENT_CONTRACT;
+  content.schema_version = PRIMARY_CATEGORY_SCHEMA; content.content_contract = CONTENT_CONTRACT;
   const byDoc = byDocument;
   for (const row of draft.index_entries) {
     keys(row, ['group', 'name', 'scene', 'document_ref'], '/index_entries');

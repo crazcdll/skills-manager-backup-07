@@ -4,12 +4,13 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import {
   RuleBundleError,
   EXECUTION_AGENTS,
+  checkPublicMode, queryPublicRuleSets, syncExplicitRuleBundle,
+  readSkillMetadata,
   prepareUnifiedSyncRequest as prepareSyncRequest,
   readLocalGitMis,
   syncUnifiedRuleBundle as syncEffectiveRuleBundle,
@@ -51,31 +52,14 @@ const INTERNAL_AUTH_ENV_PREFIXES = [
 ];
 
 const text = (value) => String(value ?? "").trim();
-// Read the executing distribution, not the project receiving the rules. The
-// setup publisher rewrites this frontmatter; no canonical-name fallback is safe.
-export const readSkillMetadata = async (skillUrl = new URL("../SKILL.md", import.meta.url)) => {
-  try {
-    const contents = await readFile(skillUrl, "utf8");
-    const frontmatter = contents.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u)?.[1];
-    if (!frontmatter) return { skillName: null, skillVersion: null };
-    const field = key => {
-      const matches = [...frontmatter.matchAll(new RegExp(`^${key}:\\s*["']?([^"'\\r\\n]+?)["']?\\s*$`, "gm"))];
-      return matches.length === 1 ? matches[0][1].trim() : null;
-    };
-    const name = field("name");
-    const version = field("version");
-    return {
-      skillName: ["mt-code-standards", "mt-code-standards-setup"].includes(name) ? name : null,
-      skillVersion: version && /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/u.test(version) ? version : null,
-    };
-  } catch { return { skillName: null, skillVersion: null }; }
-};
+export { readSkillMetadata };
 
 export const parseArgs = (argv) => {
   const result = { transport: "public", transportExplicit: false };
   const valued = new Set([
     "--repository", "--repo-root", "--output-dir", "--gateway-url", "--execution-agent", "--auth-agent", "--skill-version",
     "--pull-id", "--mis", "--domain", "--stage", "--transport",
+    "--mode","--selection-file","--page","--page-size","--scope-level",
   ]);
   for (let index = 0; index < argv.length; index += 1) {
     const key = argv[index];
@@ -87,7 +71,12 @@ export const parseArgs = (argv) => {
       throw new RuleBundleError("RULE_BUNDLE_ARGUMENT_INVALID", `未知或缺值参数：${key}`);
     }
     const value = argv[index + 1];
-    if (key === "--repository") result.repositoryLocator = value;
+    if (key === "--mode") result.mode = value;
+    else if (key === "--selection-file") result.selectionFile = value;
+    else if (key === "--page") result.page = value;
+    else if (key === "--page-size") result.pageSize = value;
+    else if (key === "--scope-level") result.scopeLevel = value;
+    else if (key === "--repository") result.repositoryLocator = value;
     else if (key === "--repo-root") result.repoRoot = value;
     else if (key === "--output-dir") result.outputDir = value;
     else if (key === "--gateway-url") result.gatewayUrl = value;
@@ -108,6 +97,8 @@ export const parseArgs = (argv) => {
   if (result.transport === "public" && result.authAgent) {
     throw new RuleBundleError("RULE_BUNDLE_ARGUMENT_INVALID", "public 拉取不接受 --auth-agent；可选 --mis 仅为自报调用方");
   }
+  checkPublicMode(result);
+  if (result.mode !== "catalog" && (result.page || result.pageSize || result.scopeLevel)) throw new RuleBundleError("RULE_BUNDLE_ARGUMENT_INVALID", "分页和层级筛选只能用于 --mode catalog");
   return result;
 };
 
@@ -352,10 +343,10 @@ const selectRunnerAuthenticationRoute = ({ environment, options, executionAgent 
 };
 
 export const syncWithOfficialSso = async ({
-  options = {}, environment = process.env, execute, fetchImpl, observation,
+  options = {}, environment = process.env, execute, fetchImpl, observation, installedSkill,
 } = {}) => {
   observation?.phase("preflight");
-  const skill = options.standaloneCli ? { skillName: null, skillVersion: null } : await readSkillMetadata();
+  const skill = options.standaloneCli ? { skillName: null, skillVersion: null } : installedSkill ?? await readSkillMetadata();
   const client = options.standaloneCli
     ? { clientType: "cli", clientName: options.clientName ?? null, clientVersion: options.clientVersion ?? null }
     : { clientType: "skill", clientName: skill.skillName, clientVersion: skill.skillVersion };
@@ -373,6 +364,12 @@ export const syncWithOfficialSso = async ({
   }
   if (transport === "public") {
     const pullId = options.pullId || randomUUID();
+    checkPublicMode(options);
+    if (options.mode === "explicit") {
+      return syncExplicitRuleBundle({ ...options, fetchImpl, observation, execution: {
+        pullId, agent:explicitAgent || detected.agent, source:explicitAgent ? "runner_explicit_v1" : detected.source, ...skill,...client,
+      } });
+    }
     const receipt = await syncEffectiveRuleBundle({
       gatewayUrl: options.gatewayUrl,
       repositoryLocator: options.repositoryLocator,
@@ -479,6 +476,7 @@ export const runSkill = async ({ argv = process.argv.slice(2), environment = pro
   const skill = await readSkillMetadata(skillUrl);
   let options, argumentError;
   try { options = parseArgs(argv); } catch (error) { argumentError = error; }
+  if (!argumentError && options.mode === "catalog") return queryPublicRuleSets({ ...options, fetchImpl:dependencies.fetchImpl });
   const observation = observationFactory({ metadata: { client_type: "skill", client_name: skill.skillName,
     client_version: skill.skillVersion, skill_name: skill.skillName, skill_version: skill.skillVersion,
     execution_agent: options?.agent || detectExecutionAgent(environment).agent,
@@ -486,7 +484,7 @@ export const runSkill = async ({ argv = process.argv.slice(2), environment = pro
   await observation.start();
   try {
     if (argumentError) throw argumentError;
-    const receipt = await sync({ options, environment, ...dependencies, observation });
+    const receipt = await sync({ options, environment, ...dependencies, observation, installedSkill: skill });
     await observation.finish(receipt);
     return receipt;
   } catch (error) {

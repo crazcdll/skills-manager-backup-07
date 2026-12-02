@@ -2,6 +2,7 @@
 // The platform must separately establish source authenticity and user authority.
 export const PACKAGE_SCHEMA = 'rule-local-package/v1';
 export const CONTENT_SCHEMA = 'rule-local-content/v1';
+export const PRIMARY_CATEGORY_SCHEMA = 'rule-local-content/v2';
 export const CONFIRMATION_SCHEMA = 'rule-local-confirmation/v1';
 export const CONTENT_CONTRACT = 'rule-canonical-content/v1';
 export const RENDER_CONTRACT = 'rule-markdown/v2';
@@ -203,6 +204,36 @@ const singleRuleMetadata = {
   },
   dependentRequired: { category: ['status'], status: ['category'] },
 };
+const legacyClassification = { category_key: slug, subcategory_key: slug };
+const primaryClassification = { category_key: string(32, 2, '^[A-Z]{2,32}$'), category_name: string(100) };
+const documentSchema = (classification) => object({
+  document_ref: key, source_ref: key, title: string(200), description: string(2000), ...classification,
+  rule_type: literal('Model Request'),
+  content: array({ oneOf: [textBlock, object({ type: literal('rule'), rule_ref: key })] }, 4096, 1),
+});
+const ruleSchema = (classification, metadata) => {
+  const schema = object({
+  rule_ref: key, document_ref: key, title: string(200), execution_level: enumeration('mandatory', 'recommended'),
+  ...classification, rule_type: literal('Model Request'),
+  tech_stacks: array(enumeration('general', 'javascript', 'typescript', 'html', 'css', 'vue', 'react', 'mrn', 'java', 'spring'), 10, 1, true),
+  stages: array(enumeration('design', 'coding', 'cr'), 3, 1, true),
+  applicability_tags: array(string(200), 20, 0, true),
+  body: array({ oneOf: [textBlock, exampleBlock] }, 4096, 1),
+  omissions: array(object({ role: enumeration('good', 'bad'), reason: string(2000) }), 2),
+  });
+  schema.properties.metadata = metadata;
+  return schema;
+};
+const contentSchema = (version, doc, rule) => object({
+  schema_version: literal(version), content_contract: literal(CONTENT_CONTRACT),
+  documents: array(ref(doc), 50, 1), rules: array(ref(rule), 200, 1),
+  coverage: array(object({
+    source_ref: key, unit_ref: key, byte_start: integer(LIMITS.sourceFileBytes), byte_end: integer(LIMITS.sourceFileBytes, 1),
+    disposition: enumeration('included', 'support', 'excluded'), targets: array(key, 250, 0, true), reason: string(2000, 0),
+  }), 4096, 1),
+  resolutions: array(object({ question_ref: key, kind: enumeration('conflict', 'omission', 'exclusion', 'scope', 'other'), decision: string(2000), explanation: string(2000), affected_refs: array(key, 250, 1, true) }), 1000),
+  agents_index: object({ schema_version: literal('rule-set-agents-index/v1'), path: literal('AGENTS.md'), bindings: array(object({ reference: string(1000), document_ref: key }), 1000, 1) }),
+});
 export const PACKAGE_JSON_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'urn:mt-code-standards:rule-local-package:v1',
@@ -236,34 +267,13 @@ export const PACKAGE_JSON_SCHEMA = {
     }),
     span: object({ source_ref: key, byte_start: integer(LIMITS.sourceFileBytes), byte_end: integer(LIMITS.sourceFileBytes, 1), sha256: hash }),
     provenance: object({ origin: enumeration('source_extract', 'agent_generated', 'user_modified'), source_spans: array(ref('span'), 200), reason: string(2000, 0) }),
-    document: object({
-      document_ref: key, source_ref: key, title: string(200), description: string(2000), category_key: slug, subcategory_key: slug,
-      rule_type: literal('Model Request'),
-      content: array({ oneOf: [textBlock, object({ type: literal('rule'), rule_ref: key })] }, 4096, 1),
-    }),
-    rule: (() => {
-      const schema = object({
-      rule_ref: key, document_ref: key, title: string(200), execution_level: enumeration('mandatory', 'recommended'),
-      category_key: slug, subcategory_key: slug, rule_type: literal('Model Request'),
-      tech_stacks: array(enumeration('general', 'javascript', 'typescript', 'html', 'css', 'vue', 'react', 'mrn', 'java', 'spring'), 10, 1, true),
-      stages: array(enumeration('design', 'coding', 'cr'), 3, 1, true),
-      applicability_tags: array(string(200), 20, 0, true),
-      body: array({ oneOf: [textBlock, exampleBlock] }, 4096, 1),
-      omissions: array(object({ role: enumeration('good', 'bad'), reason: string(2000) }), 2),
-      });
-      schema.properties.metadata = singleRuleMetadata;
-      return schema;
-    })(),
-    content: object({
-      schema_version: literal(CONTENT_SCHEMA), content_contract: literal(CONTENT_CONTRACT),
-      documents: array(ref('document'), 50, 1), rules: array(ref('rule'), 200, 1),
-      coverage: array(object({
-        source_ref: key, unit_ref: key, byte_start: integer(LIMITS.sourceFileBytes), byte_end: integer(LIMITS.sourceFileBytes, 1),
-        disposition: enumeration('included', 'support', 'excluded'), targets: array(key, 250, 0, true), reason: string(2000, 0),
-      }), 4096, 1),
-      resolutions: array(object({ question_ref: key, kind: enumeration('conflict', 'omission', 'exclusion', 'scope', 'other'), decision: string(2000), explanation: string(2000), affected_refs: array(key, 250, 1, true) }), 1000),
-      agents_index: object({ schema_version: literal('rule-set-agents-index/v1'), path: literal('AGENTS.md'), bindings: array(object({ reference: string(1000), document_ref: key }), 1000, 1) }),
-    }),
+    document: documentSchema(legacyClassification),
+    rule: ruleSchema(legacyClassification, singleRuleMetadata),
+    primaryDocument: documentSchema(primaryClassification),
+    primaryRule: ruleSchema(primaryClassification, currentRuleMetadata),
+    contentV1: contentSchema(CONTENT_SCHEMA, 'document', 'rule'),
+    contentV2: contentSchema(PRIMARY_CATEGORY_SCHEMA, 'primaryDocument', 'primaryRule'),
+    content: { oneOf: [ref('contentV1'), ref('contentV2')] },
     confirmation: object({
       schema_version: literal(CONFIRMATION_SCHEMA), content_digest: hash, decision: literal('confirmed'),
       confirmed_at: string(30, 20, '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$'),
@@ -317,7 +327,24 @@ function validateAgainstSchema(value, schema, path) {
   return value;
 }
 export const validateManifest = (value) => validateAgainstSchema(value, PACKAGE_JSON_SCHEMA.$defs.manifest, '/manifest');
-export const validateContent = (value) => validateAgainstSchema(value, PACKAGE_JSON_SCHEMA.$defs.content, '/content');
+export function validateContent(value) {
+  const version = value?.schema_version;
+  if (version === CONTENT_SCHEMA) return validateAgainstSchema(value, PACKAGE_JSON_SCHEMA.$defs.contentV1, '/content');
+  if (version !== PRIMARY_CATEGORY_SCHEMA) fail('PACKAGE_SCHEMA_INVALID', '/content/schema_version', '不支持的本地正文版本。');
+  const names = new Map();
+  for (const collection of ['documents', 'rules']) {
+    if (!Array.isArray(value[collection])) continue;
+    for (const [i, row] of value[collection].entries()) {
+      const path = '/content/' + collection + '/' + i;
+      if (!row || typeof row.category_key !== 'string' || !/^[A-Z]{2,32}$/u.test(row.category_key)) fail('PACKAGE_SCHEMA_INVALID', path + '/category_key', '主分类缩写须为 2–32 个大写英文字母，如 SEC。');
+      const name = row.category_name;
+      if (typeof name !== 'string' || !name.trim() || name !== name.trim() || /[\u0000-\u001f\u007f]/u.test(name) || Array.from(name).length > 100) fail('PACKAGE_SCHEMA_INVALID', path + '/category_name', '请填写 1–100 字的可读主分类名称，去除首尾空格及控制字符。');
+      if (names.has(row.category_key) && names.get(row.category_key) !== name) fail('PACKAGE_SCHEMA_INVALID', path + '/category_name', '同一规则集中的主分类缩写必须对应同一个名称：' + row.category_key + '。');
+      names.set(row.category_key, name);
+    }
+  }
+  return validateAgainstSchema(value, PACKAGE_JSON_SCHEMA.$defs.contentV2, '/content');
+}
 export const validateRuleMetadata = (value, path) => validateAgainstSchema(value, singleRuleMetadata, path);
 export const validateConfirmation = (value) => validateAgainstSchema(value, PACKAGE_JSON_SCHEMA.$defs.confirmation, '/confirmation');
 export function validateRuleSetIntent(value) {

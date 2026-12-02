@@ -1,4 +1,4 @@
-import { CONTENT_CONTRACT, RENDER_CONTRACT, LIMITS, PackageContractError, validateContent, canonical, safeRelativePath, agentsRows } from './package-contract.mjs';
+import { CONTENT_CONTRACT, PRIMARY_CATEGORY_SCHEMA, RENDER_CONTRACT, LIMITS, PackageContractError, validateContent, canonical, safeRelativePath, agentsRows } from './package-contract.mjs';
 const HASH = /^sha256:[0-9a-f]{64}$/u;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const REF = /^[a-z][a-z0-9_-]{0,63}$/u;
@@ -194,6 +194,10 @@ export function validateCanonicalBindings(content, descriptor, { candidate = nul
     oneLine(document.title, `/documents/${document.document_ref}/title`);
     const binding = documentBindings.get(document.document_ref);
     ensure(binding && sources.has(document.source_ref) && !usedSources.has(document.source_ref) && binding.source_path.startsWith(root) && binding.source_path.endsWith('.md'), '/document_bindings', '正式文档或来源绑定不匹配。'); usedSources.add(document.source_ref);
+    if (content.schema_version === PRIMARY_CATEGORY_SCHEMA) {
+      const name = binding.source_path.slice(root.length);
+      ensure(name.startsWith(document.category_key + '-') && /^[A-Z]{2,32}-[0-9]{2}-.+\.md$/u.test(name), '/document_bindings', '正式文件名必须以已确认的主分类和两位文件序号开头。');
+    }
     let ruleCount = 0;
     for (const block of document.content) {
       if (block.type === 'markdown') assertNoEmbeddedRuleHeadings(block.text, `/documents/${document.document_ref}/content`);
@@ -207,6 +211,7 @@ export function validateCanonicalBindings(content, descriptor, { candidate = nul
     oneLine(rule.title, `/rules/${rule.rule_ref}/title`);
     const binding = ruleBindings.get(rule.rule_ref);
     ensure(binding && binding.rule_uid === `${ruleSet.rule_set_id}:${binding.local_rule_id}`, '/rule_bindings', '规则身份不属于当前规则集。');
+    if (content.schema_version === PRIMARY_CATEGORY_SCHEMA) ensure(binding.local_rule_id.startsWith(rule.category_key + '-') && /^[A-Z]{2,32}-[0-9]{3}$/u.test(binding.local_rule_id), '/rule_bindings', '正式 Rule ID 必须使用已确认的主分类和三位规则序号。');
     ensure(rule.body.some((block) => block.type === 'markdown'), `/rules/${rule.rule_ref}/body`, '规则必须有明确要求。');
     for (const block of rule.body) {
       if (block.type === 'markdown') assertNoEmbeddedRuleHeadings(block.text, `/rules/${rule.rule_ref}/body`);
@@ -254,7 +259,11 @@ export function validateCanonicalBindings(content, descriptor, { candidate = nul
     for (const binding of sources.values()) { const file = snapshot.get(binding.relative_path); ensure(file && file.content_hash === binding.content_hash && file.byte_size === binding.byte_size, '/source_bindings', '来源绑定与冻结快照不一致。'); }
     const formalDocuments = unique(candidate.documents, 'document_id', '/candidate/documents'); const formalRules = unique(candidate.rules, 'rule_uid', '/candidate/rules');
     ensure(formalDocuments.size === documents.size && formalRules.size === rules.size, '/candidate', '正式候选与结构化正文数量不一致。');
-    for (const binding of documentBindings.values()) { const doc = formalDocuments.get(binding.document_id); ensure(doc && doc.relative_path === binding.source_path, '/document_bindings', '正式文件路径与冻结分配不一致。'); }
+    for (const binding of documentBindings.values()) {
+      const doc = formalDocuments.get(binding.document_id);
+      ensure(doc && doc.relative_path === binding.source_path, '/document_bindings', '正式文件路径与冻结分配不一致。');
+      if (content.schema_version === PRIMARY_CATEGORY_SCHEMA) ensure(doc.category === documents.get(binding.document_ref).category_key, '/candidate/documents', '正式文件主分类与本地确认不一致。');
+    }
     ensure(typeof candidate.agents_index?.content === 'string' && Array.isArray(candidate.agents_index_bindings), '/candidate/agents_index', '结构化候选必须保留索引原件和正式路径绑定。');
     const indexBindings = unique(candidate.agents_index_bindings, 'reference', '/candidate/agents_index_bindings');
     const localIndexBindings = unique(content.agents_index.bindings, 'reference', '/content/agents_index/bindings');
@@ -267,6 +276,7 @@ export function validateCanonicalBindings(content, descriptor, { candidate = nul
     for (const rule of rules.values()) {
       const binding = ruleBindings.get(rule.rule_ref), formal = formalRules.get(binding.rule_uid); const document = documentBindings.get(rule.document_ref);
       ensure(formal && formal.document_id === binding.document_id && formal.local_rule_id === binding.local_rule_id && formal.source_path === document.source_path, '/rule_bindings', '正式规则与冻结身份不一致。');
+      if (content.schema_version === PRIMARY_CATEGORY_SCHEMA) ensure(formal.category === rule.category_name && formal.subcategory === '', '/candidate/rules', '正式主分类显示名与本地确认不一致，或引入了未确认的二级分类。');
       const projection = projectCanonicalRule(rule);
       for (const field of ['title','rule_type','tech_stacks','stages','applicability_tags']) ensure(canonical(formal[field]) === canonical(rule[field]), `/candidate/rules/${binding.rule_uid}/${field}`, '候选元信息与用户确认的规范不一致。');
       for (const field of ['requirement','good_case','bad_case']) ensure(formal[field] === projection[field], `/candidate/rules/${binding.rule_uid}/${field}`, '兼容投影与结构化正文不一致。');

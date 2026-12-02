@@ -1,4 +1,4 @@
-import { canonicalHash } from './package-contract.mjs';
+import { canonicalHash, PRIMARY_CATEGORY_SCHEMA } from './package-contract.mjs';
 const escape = (value) => displayText(value).replace(/[&<>"']/gu, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export function displayText(value) {
   return String(value ?? '').replace(/https?:\/\/[^\s<>"')]+/gu, (raw) => {
@@ -7,6 +7,8 @@ export function displayText(value) {
 }
 const inline = (value) => escape(displayText(value)).replace(/`([^`]+)`/gu, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/gu, '<strong>$1</strong>').replace(/~~([^~]+)~~/gu, '<del>$1</del>');
 function diagnosticMessage(validation) {
+  const classification = validation.path?.match(/^\/content\/(documents|rules)\/(\d+)\/(?:category_key|category_name|subcategory_key)$/u);
+  if (classification) return `第 ${Number(classification[2]) + 1} ${classification[1] === 'documents' ? '份文件' : '条规则'}：${validation.message}`;
   const rule = validation.path?.match(/^\/content\/rules\/(\d+)(?:\/(.*))?$/u);
   if (rule && rule[2] === 'execution_level') return `第 ${Number(rule[1]) + 1} 条规则尚未选择“强制”或“推荐”，请先确认执行级别。`;
   if (rule && rule[2]?.startsWith('omissions')) return `请确认第 ${Number(rule[1]) + 1} 条规则是否省略示例，并说明原因。`;
@@ -130,7 +132,8 @@ function sourceHeading(first, title, file, payload) {
   const level = header.match(/^severity:[ \t]*\[(强制|推荐|建议)\][ \t]*\r?$/mu)?.[1];
   return { id: first.text, level };
 }
-function ruleArticle(rule, heading, number) {
+const classificationLabel = (row) => [row.category_key, row.category_name].filter(Boolean).join(' · ') || '待补充';
+function ruleArticle(rule, heading, number, classified) {
   const metadata = rule.metadata || {}, body = rule.body || [];
   const start = heading ? 1 : 0, desc = body[start];
   const groupedDescription = desc?.type === 'markdown' && typeof metadata.description === 'string' && (desc.text === metadata.description || desc.text === `description: ${metadata.description}`);
@@ -139,6 +142,7 @@ function ruleArticle(rule, heading, number) {
   const originalLevel = heading?.level && (heading.level === level || (heading.level === '建议' && level === '推荐')) ? heading.level : null;
   const otherStacks = (rule.tech_stacks || []).filter(x => ![...(metadata.language || []), ...(metadata.framework || [])].some(y => y.toLowerCase() === x.toLowerCase()));
   const rows = [
+    ...(classified ? [['推荐主分类', classificationLabel(rule)]] : []),
     ['ruleType', metadata.ruleType],
     ['description', metadata.description, groupedDescription ? originBadge(desc) : ''],
     ...(originalLevel ? [['severity', [originalLevel]]] : []),
@@ -197,13 +201,14 @@ export async function renderPreview({ manifest, content, agentsIndex, questions 
   const rules = new Map((content.rules || []).map((rule) => [rule.rule_ref, rule]));
   const sourceFiles = new Map((manifest.source?.files || []).map((f) => [f.source_ref, f]));
   const directoryButtons = [];
-  const articles = (content.documents || []).map((doc) => `<section class="document"><h2>${escape(doc.title)}</h2><p class="muted">${escape(doc.description)}</p>${(doc.content || []).map((item) => {
+  const classified = content.schema_version === PRIMARY_CATEGORY_SCHEMA;
+  const articles = (content.documents || []).map((doc) => `<section class="document"><h2>${escape(doc.title)}</h2>${classified ? `<p>文件推荐主分类：${escape(classificationLabel(doc))}</p>` : ''}<p class="muted">${escape(doc.description)}</p>${(doc.content || []).map((item) => {
     if (item.type !== 'rule') return bodyBlocks([item]);
     const rule = rules.get(item.rule_ref); if (!rule) return '<p class="error">规则引用不存在</p>';
     const heading = sourceHeading(rule.body?.[0], rule.title, sourceFiles.get(doc.source_ref), payload);
     const number = heading?.id ?? `待编号 ${String(directoryButtons.length + 1).padStart(2, '0')}`;
     directoryButtons.push(`<button data-go="${escape(rule.rule_ref)}"><span class="directory-id">${escape(number)}</span> ${escape(rule.title || rule.rule_ref)}</button>`);
-    return ruleArticle(rule, heading, number);
+    return ruleArticle(rule, heading, number, classified);
   }).join('')}</section>`).join('');
   const questionHtml = questions.length ? `<section class="notice"><h2>待你确认</h2><ol>${questions.map((question) => `<li>${escape(question.message || question.explanation || question.question_ref)}</li>`).join('')}</ol></section>` : '';
   const errorHtml = validation ? `<section class="notice"><h2>还不能生成最终包</h2><p>${escape(diagnosticMessage(validation))}</p><details><summary>诊断详情</summary><p class="muted">${escape(validation.code)} · ${escape(validation.path)}</p></details></section>` : '';

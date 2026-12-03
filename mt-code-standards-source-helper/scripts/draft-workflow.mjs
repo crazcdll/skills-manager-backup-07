@@ -1,4 +1,5 @@
-import { PRIMARY_CATEGORY_SCHEMA, CONTENT_CONTRACT, RENDER_CONTRACT, canonical, manifestDigest, PackageContractError, utf8, decodeUtf8, sha256, validateRuleMetadata } from './package-contract.mjs';
+import { bindGitNaming } from './git-naming.mjs';
+import { CONFIRMED_NAMING_SCHEMA, PRIMARY_CATEGORY_SCHEMA, CONTENT_CONTRACT, RENDER_CONTRACT, canonical, manifestDigest, PackageContractError, utf8, decodeUtf8, sha256, validateRuleMetadata } from './package-contract.mjs';
 import { CONVERSION_SCHEMA, validateConversion } from './conversion-contract.mjs';
 import { buildSourceUnits, parseHistoryTree, renderHistoryNode, verifyReaderEvidence } from './source-units.mjs';
 import { generateAgentsIndex } from './preview.mjs';
@@ -52,7 +53,7 @@ async function sourceSpans(text, unitRefs, units, source, files) {
   return [{ source_ref: sourceRef, byte_start: match.byte_start, byte_end: match.byte_end, sha256: await sha256(bytes.subarray(match.byte_start, match.byte_end)) }];
 }
 export async function materializeDraft({ request, source, files, draft }) {
-  keys(draft, ['schema_version', 'content', 'index_entries', 'open_questions'], '/draft');
+  keys(draft, ['schema_version', 'content', 'index_entries', 'open_questions', 'naming_repairs'], '/draft');
   if (draft.schema_version !== 'source-helper-draft/v1') fail('/draft/schema_version', '不支持此草稿版本。');
   keys(draft.content, ['documents', 'rules', 'coverage', 'resolutions'], '/draft/content');
   const content = structuredClone(draft.content);
@@ -85,7 +86,9 @@ export async function materializeDraft({ request, source, files, draft }) {
     rule.body = await Promise.all((rule.body || []).map(convertBlock));
   }
   content.coverage = content.coverage.map((item) => { keys(item, ['unit_ref', 'disposition', 'targets', 'reason'], '/coverage'); const unit = units.get(item.unit_ref); if (!unit) fail('/coverage/unit_ref', '覆盖记录不属于固定读取器结果。'); return { source_ref: unit.source_ref, unit_ref: unit.unit_ref, byte_start: unit.byte_start, byte_end: unit.byte_end, disposition: item.disposition, targets: item.targets, reason: item.reason || '' }; });
-  content.schema_version = PRIMARY_CATEGORY_SCHEMA; content.content_contract = CONTENT_CONTRACT;
+  if (source.type !== 'git' && draft.naming_repairs !== undefined) fail('/draft/naming_repairs', '命名修订仅用于 Git 原材料。');
+  const namingQuestions = source.type === 'git' ? bindGitNaming(content, source, unitsList, draft.naming_repairs) : [];
+  content.schema_version = source.type === 'git' ? CONFIRMED_NAMING_SCHEMA : PRIMARY_CATEGORY_SCHEMA; content.content_contract = CONTENT_CONTRACT;
   const byDoc = byDocument;
   for (const row of draft.index_entries) {
     keys(row, ['group', 'name', 'scene', 'document_ref'], '/index_entries');
@@ -95,7 +98,7 @@ export async function materializeDraft({ request, source, files, draft }) {
   const generated = generateAgentsIndex(content, source, draft.index_entries);
   content.agents_index = { schema_version: 'rule-set-agents-index/v1', path: 'AGENTS.md', bindings: generated.bindings };
   const payload = new Map(files); payload.set('content.json', utf8(canonical(content))); payload.set('AGENTS.md', utf8(generated.markdown));
-  const manifest = { schema_version: CONVERSION_SCHEMA, operation: 'normalize_source', source, render_contract: RENDER_CONTRACT, converter: { name: 'mt-code-standards-source-helper', version: '0.2.0' }, counts: { sources: source.files.length, documents: content.documents.length, rules: content.rules.length, excluded_units: content.coverage.filter((unit) => unit.disposition === 'excluded').length }, files: [], content_digest: '' };
+  const manifest = { schema_version: CONVERSION_SCHEMA, operation: 'normalize_source', source, render_contract: RENDER_CONTRACT, converter: { name: 'mt-code-standards-source-helper', version: '0.3.0' }, counts: { sources: source.files.length, documents: content.documents.length, rules: content.rules.length, excluded_units: content.coverage.filter((unit) => unit.disposition === 'excluded').length }, files: [], content_digest: '' };
   for (const path of [...payload.keys()].sort()) manifest.files.push({ path, byte_size: payload.get(path).length, sha256: await sha256(payload.get(path)) });
   manifest.content_digest = await manifestDigest(manifest); payload.set('manifest.json', utf8(canonical(manifest)));
   let validation = null;
@@ -106,5 +109,5 @@ export async function materializeDraft({ request, source, files, draft }) {
     if (!requestedRef && request.source_url) { try { requestedRef = new URL(request.source_url).searchParams.get('branch'); } catch { /* SSH input uses the explicit branch field. */ } }
     if (requestedRef && !requestedRef.startsWith('refs/')) requestedRef = `refs/heads/${requestedRef}`;
   }
-  return { manifest, content, payload, agentsIndex: generated.markdown, questions: draft.open_questions, validation, units: unitsList, requestedRef };
+  return { manifest, content, payload, agentsIndex: generated.markdown, questions: [...namingQuestions, ...draft.open_questions], validation, units: unitsList, requestedRef };
 }

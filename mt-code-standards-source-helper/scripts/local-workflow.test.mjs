@@ -17,7 +17,10 @@ const fixtureUrl = 'https://dev.sankuai.com/code/repo-detail/~fixture/rules/file
 const commit = 'a'.repeat(40);
 async function readyDraft(source, files) {
   const units = await buildSourceUnits(source, files);
-  return { schema_version: 'source-helper-draft/v1', content: {
+  return { schema_version: 'source-helper-draft/v1', naming_repairs: [
+    { action:'helper_repair', target_ref:'document_one', value:'JAVA-07-errors.md', reason:'模拟用户授权修订原文件名。' },
+    { action:'helper_repair', target_ref:'rule_one', value:'JAVA-013', reason:'模拟用户授权为缺号的规则补号。' },
+  ], content: {
     documents: [{ document_ref: 'document_one', source_ref: source.files[0].source_ref, title: '异常处理', description: '捕获和包装异常时查阅', category_key: 'JAVA', category_name: 'Java', rule_type: 'Model Request', content: [{ type: 'rule', rule_ref: 'rule_one' }] }],
     rules: [{ rule_ref: 'rule_one', document_ref: 'document_one', title: '保留异常链', execution_level: 'mandatory', category_key: 'JAVA', category_name: 'Java', rule_type: 'Model Request', tech_stacks: ['java'], stages: ['coding','cr'], applicability_tags: [], body: [{ type: 'markdown', text: units.map((unit) => unit.text).join(''), provenance: { origin: 'source_extract', unit_refs: units.map((unit) => unit.unit_ref), reason: '' } }], omissions: [{ role: 'good', reason: '合成夹具不包含示例' }, { role: 'bad', reason: '合成夹具不包含示例' }] }],
     coverage: units.map((unit) => ({ unit_ref: unit.unit_ref, disposition: 'included', targets: ['rule_one'], reason: '' })),
@@ -102,7 +105,7 @@ test('history JSON mapper retains raw ranges and marks unsupported components', 
 test('materialized draft has one canonical body, generated evidence and a file trigger index', async () => {
   const packageFiles=await minimalPackage();const manifest=JSON.parse(new TextDecoder().decode(packageFiles.get('manifest.json')));const source=manifest.source;const files=new Map(source.files.map((file)=>[file.package_path,packageFiles.get(file.package_path)]));
   const draft=await readyDraft(source,files);const material=await materializeDraft({request:{standard_domain:'backend',rule_set:manifest.rule_set},source,files,draft});
-  assert.equal(material.validation,null);assert.equal(material.agentsIndex,'# 规则集索引\n\n| 规则文件 | 触发条件 |\n| --- | --- |\n| `rules/errors.md` | 捕获和包装异常时 |\n');assert.equal(material.content.rules[0].metadata.level,'L2');assert.equal(material.content.rules[0].metadata.ruleTitle,'保留异常链');assert.equal(material.content.rules[0].body[0].provenance.origin,'source_extract');
+  assert.equal(material.validation,null);assert.equal(material.agentsIndex,'# 规则集索引\n\n| 规则文件 | 触发条件 |\n| --- | --- |\n| `JAVA-07-errors.md` | 捕获和包装异常时 |\n');assert.equal(material.content.rules[0].metadata.level,'L2');assert.equal(material.content.rules[0].metadata.ruleTitle,'保留异常链');assert.equal(material.content.rules[0].body[0].provenance.origin,'source_extract');
   assert.equal(Object.hasOwn(material.content.rules[0].metadata,'category'),false);assert.equal(Object.hasOwn(material.content.rules[0].metadata,'status'),false);
   const oldDraft = structuredClone(draft);
   oldDraft.content.rules[0].metadata = {...material.content.rules[0].metadata, category:['engineering'], status:['closed']};
@@ -111,7 +114,7 @@ test('materialized draft has one canonical body, generated evidence and a file t
   assert.equal(upgraded.validation, null);
   assert.deepEqual(upgraded.content.rules[0].metadata, material.content.rules[0].metadata);
   assert.deepEqual(oldDraft, original);
-  const preview=await renderPreview(material);assert.ok(preview.html.includes('待编号 01'));assert.ok(preview.html.includes("connect-src 'none'"));
+  const preview=await renderPreview(material);assert.ok(preview.html.includes('JAVA-013'));assert.ok(preview.html.includes("connect-src 'none'"));
   await verifyReaderEvidence(await validateConversion(material.payload,{requireConfirmation:false}),material.payload);
   const manifestWithPlatformFields = JSON.parse(new TextDecoder().decode(material.payload.get('manifest.json')));
   manifestWithPlatformFields.rule_set = { name: 'should-not-be-here' };
@@ -129,8 +132,9 @@ test('primary categories are reviewed per document and rule, accept custom codes
   const build = () => materializeDraft({request:{}, source, files, draft});
   const rule = draft.content.rules[0];
   Object.assign(rule, {category_key:'HOTEL', category_name:'酒店业务'});
+  draft.naming_repairs[1].value = 'HOTEL-013';
   const material = await build();
-  assert.equal(material.content.schema_version, 'rule-local-content/v2');
+  assert.equal(material.content.schema_version, 'rule-local-content/v3');
   assert.equal(material.validation, null);
   const {html} = await renderPreview(material);
   assert.match(html, /文件推荐主分类：JAVA · Java/u);
@@ -139,6 +143,7 @@ test('primary categories are reviewed per document and rule, accept custom codes
     rule.category_key = code;
     assert.equal((await build()).validation.path, '/content/rules/0/category_key');
   }
+  draft.naming_repairs[1].value = 'JAVA-013';
   Object.assign(rule, {category_key:'JAVA', category_name:'其他含义'});
   assert.equal((await build()).validation.path, '/content/rules/0/category_name');
   rule.category_name = 'Java'; rule.subcategory_key = 'general';
@@ -205,9 +210,16 @@ test('CLI synthetic full flow cannot package before explicit current preview con
     assert.equal(run('confirm','--workspace',work,'--preview-digest',preview.result.preview_digest,'--user-confirmed').status,0);
     assert.equal(run('package','--workspace',work,'--output',join(root,'final.zip')).status,0);
     const validated=run('validate','--package',join(root,'final.zip'));assert.equal(validated.status,0);assert.equal(validated.result.source_verified,false);assert.equal(validated.result.publishable,false);
+    draft.naming_repairs[0].value = 'JAVA-09-errors.md';
+    await writeFile(join(work,'draft.json'),canonical(draft));
+    assert.equal(run('package','--workspace',work,'--output',join(root,'unreviewed.zip')).result.code,'PREVIEW_STALE');
+    const changed=run('preview','--workspace',work);
+    assert.notEqual(changed.result.preview_digest,preview.result.preview_digest);
+    assert.equal(run('confirm','--workspace',work,'--preview-digest',preview.result.preview_digest,'--user-confirmed').result.code,'CONFIRMATION_REQUIRED');
+    assert.equal(run('package','--workspace',work,'--output',join(root,'old-confirmation.zip')).result.code,'CONVERSION_CONFIRMATION_INVALID');
     draft.content.rules[0].category_key = 'j1'; await writeFile(join(work,'draft.json'),canonical(draft));
     assert.equal(run('confirm','--workspace',work,'--preview-digest',preview.result.preview_digest,'--user-confirmed').result.code,'DRAFT_NOT_READY');
-    draft.content.rules[0].category_key = 'DEP'; draft.content.rules[0].category_name = '依赖管理'; await writeFile(join(work,'draft.json'),canonical(draft));
+    draft.naming_repairs[1].value = 'DEP-013'; draft.content.rules[0].category_key = 'DEP'; draft.content.rules[0].category_name = '依赖管理'; await writeFile(join(work,'draft.json'),canonical(draft));
     assert.equal(run('confirm','--workspace',work,'--preview-digest',preview.result.preview_digest,'--user-confirmed').result.code,'PREVIEW_STALE');
     draft.open_questions=[{question_ref:'recheck',message:'新的判断需确认'}];await writeFile(join(work,'draft.json'),canonical(draft));
     assert.equal(run('package','--workspace',work,'--output',join(root,'stale.zip')).result.code,'DRAFT_NOT_READY');

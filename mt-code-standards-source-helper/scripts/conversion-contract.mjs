@@ -1,4 +1,4 @@
-import { LIMITS, PackageContractError, canonical, manifestDigest, parseStrictJson, safeRelativePath, sha256, validateContent } from './package-contract.mjs';
+import { CONFIRMED_NAMING_SCHEMA, agentsRows, LIMITS, PackageContractError, canonical, manifestDigest, parseStrictJson, safeRelativePath, sha256, validateContent } from './package-contract.mjs';
 
 export const CONVERSION_SCHEMA = 'source-helper-conversion/v1';
 const fail = (code, path, message) => { throw new PackageContractError(code, path, message); };
@@ -29,6 +29,13 @@ export async function validateConversion(files, { requireConfirmation = true } =
   }
   const manifest = validateConversionManifest(parseStrictJson(files.get('manifest.json'), '/manifest.json', LIMITS.manifestBytes));
   const content = validateContent(parseStrictJson(files.get('content.json'), '/content.json', LIMITS.contentBytes));
+  if (content.schema_version === CONFIRMED_NAMING_SCHEMA) {
+    ensure(manifest.source.type === 'git', 'CONVERSION_SOURCE_INVALID', '/manifest/source/type', '确认文件名和规则编号的内容仅适用于 Git。');
+    const expected = new Map(content.documents.map(d => [d.document_ref, d.confirmed_filename]));
+    const actual = content.agents_index.bindings;
+    const references = new Set(agentsRows(new TextDecoder().decode(files.get('AGENTS.md'))).map(row => row.reference));
+    ensure(actual.length === expected.size && new Set(actual.map(row => row.document_ref)).size === expected.size && references.size === expected.size && actual.every(row => expected.get(row.document_ref) === row.reference && references.has(row.reference)), 'PACKAGE_INDEX_INVALID', '/content/agents_index/bindings', 'Git 索引必须逐份引用本地确认的实际文件名。');
+  }
   ensure(manifest.counts.documents === content.documents.length && manifest.counts.rules === content.rules.length, 'CONVERSION_COUNT_MISMATCH', '/manifest/counts', '转换包计数与规范正文不一致。');
   ensure(await manifestDigest(manifest) === manifest.content_digest, 'CONVERSION_HASH_MISMATCH', '/manifest/content_digest', '转换包内容校验值不匹配。');
   const listed = new Map();

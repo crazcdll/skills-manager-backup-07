@@ -89,7 +89,7 @@ export async function main(argv = process.argv.slice(2), { readSourceImpl = read
   if (command === 'validate') {
     const files = decodeStoreZip(await readBounded(resolve(requireOption('--package')), LIMITS.zipBytes)); const result = await verifyReaderEvidence(await validateConversion(files), files);
     validateCanonicalDraftContent(result.content);
-    return output({ status: 'conversion_valid', content_digest: result.manifest.content_digest, counts: result.manifest.counts, source_verified: false, reader_coverage_verified: true, publishable: false, note: '转换包尚需平台填写规则集元信息、核验来源、分配正式编号并进入 Owner 审核。' });
+    return output({ status: 'conversion_valid', content_digest: result.manifest.content_digest, counts: result.manifest.counts, source_verified: false, reader_coverage_verified: true, publishable: false, note: '转换包尚需平台填写规则集元信息、核验来源、确认编号并进入 Owner 审核。' });
   }
   let root = resolve(requireOption('--workspace'));
   if (command === 'prepare') {
@@ -132,7 +132,7 @@ export async function main(argv = process.argv.slice(2), { readSourceImpl = read
       await atomic(root, 'preview-manifest.json', utf8(canonical(material.manifest)));
       await atomic(root, 'validation-report.json', utf8(canonical({ content_digest: material.manifest.content_digest, questions: material.questions, validation: material.validation, source_verified: false })));
       await atomic(root, 'state.json', utf8(canonical({ ...material.state, request_digest: material.requestDigest, status: material.questions.length || material.validation ? 'needs_input' : 'preview_ready', content_digest: material.manifest.content_digest, preview_digest: preview.preview_digest })));
-      return output({ status: material.questions.length || material.validation ? 'needs_input' : 'preview_ready', preview: join(root, 'preview.html'), preview_digest: preview.preview_digest, content_digest: material.manifest.content_digest, rules: material.content.rules.length, open_questions: material.questions.length, validation: material.validation, next: '让用户查看当前预览；未明确确认前不运行 confirm。' });
+      return output({ status: material.questions.length || material.validation ? 'needs_input' : 'preview_ready', preview: join(root, 'preview.html'), preview_digest: preview.preview_digest, content_digest: material.manifest.content_digest, rules: material.content.rules.length, open_questions: material.questions.length, questions: material.questions, validation: material.validation, next: material.questions.length ? '请逐项处理上列问题，再生成预览。' : '让用户查看当前预览；未明确确认前不运行 confirm。' });
     }
     if (material.questions.length || material.validation) fail('DRAFT_NOT_READY', '/draft', '草稿仍有未解决问题或格式错误，请处理并重新生成预览。');
     if (material.state.content_digest !== material.manifest.content_digest || material.state.preview_digest !== preview.preview_digest) fail('PREVIEW_STALE', '/preview', '当前内容与已展示的预览不一致，请重新生成预览并让用户确认。');

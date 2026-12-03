@@ -1,4 +1,4 @@
-import { canonicalHash, PRIMARY_CATEGORY_SCHEMA } from './package-contract.mjs';
+import { canonicalHash, CONFIRMED_NAMING_SCHEMA, isPrimaryContent } from './package-contract.mjs';
 const escape = (value) => displayText(value).replace(/[&<>"']/gu, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export function displayText(value) {
   return String(value ?? '').replace(/https?:\/\/[^\s<>"')]+/gu, (raw) => {
@@ -61,7 +61,7 @@ export function generateAgentsIndex(content, source, indexEntries = []) {
   const add = (reference, scene) => rows.add(`| \`${cell(reference)}\` | ${cell(scene)} |`);
   for (const document of content.documents) {
     const file = sourceById.get(document.source_ref); if (!file) continue;
-    const reference = source.type === 'km' ? source.locator.url : file.source_path;
+    const reference = source.type === 'km' ? source.locator.url : (document.confirmed_filename ?? file.source_path);
     bindings.push({ reference, document_ref: document.document_ref });
     referenceByDoc.set(document.document_ref, reference);
   }
@@ -201,12 +201,13 @@ export async function renderPreview({ manifest, content, agentsIndex, questions 
   const rules = new Map((content.rules || []).map((rule) => [rule.rule_ref, rule]));
   const sourceFiles = new Map((manifest.source?.files || []).map((f) => [f.source_ref, f]));
   const directoryButtons = [];
-  const classified = content.schema_version === PRIMARY_CATEGORY_SCHEMA;
-  const articles = (content.documents || []).map((doc) => `<section class="document"><h2>${escape(doc.title)}</h2>${classified ? `<p>文件推荐主分类：${escape(classificationLabel(doc))}</p>` : ''}<p class="muted">${escape(doc.description)}</p>${(doc.content || []).map((item) => {
+  const classified = isPrimaryContent(content.schema_version);
+  const confirmedNaming = content.schema_version === CONFIRMED_NAMING_SCHEMA;
+  const articles = (content.documents || []).map((doc) => `<section class="document"><h2>${escape(doc.title)}</h2>${confirmedNaming ? `<p>提交文件名：<code>${escape(doc.confirmed_filename || "待确认")}</code></p>` : ""}${classified ? `<p>文件推荐主分类：${escape(classificationLabel(doc))}</p>` : ''}<p class="muted">${escape(doc.description)}</p>${(doc.content || []).map((item) => {
     if (item.type !== 'rule') return bodyBlocks([item]);
     const rule = rules.get(item.rule_ref); if (!rule) return '<p class="error">规则引用不存在</p>';
     const heading = sourceHeading(rule.body?.[0], rule.title, sourceFiles.get(doc.source_ref), payload);
-    const number = heading?.id ?? `待编号 ${String(directoryButtons.length + 1).padStart(2, '0')}`;
+    const number = confirmedNaming ? rule.confirmed_rule_id ?? "待确认编号" : heading?.id ?? `待编号 ${String(directoryButtons.length + 1).padStart(2, '0')}`;
     directoryButtons.push(`<button data-go="${escape(rule.rule_ref)}"><span class="directory-id">${escape(number)}</span> ${escape(rule.title || rule.rule_ref)}</button>`);
     return ruleArticle(rule, heading, number, classified);
   }).join('')}</section>`).join('');
@@ -235,7 +236,7 @@ nav label{display:block;margin-top:12px;font-size:13px;color:#516570}
 .search-field button{width:28px;height:28px;margin-right:3px;border:0;border-radius:4px;background:transparent;color:#516570;font:20px/1 system-ui;cursor:pointer}
 .search-field button:hover,.search-field button:focus-visible{background:#dff0e8;color:#073c35}
 .directory{max-height:50vh;overflow:auto;padding:2px}.directory button{overflow-wrap:anywhere}.directory button:hover{background:#dff0e8}.directory button:focus-visible{outline:2px solid #087761;outline-offset:2px}
-</style></head><body><div class="shell"><header class="hero"><span class="badge">编码规范原材料整理助手 · 本地草稿</span><h1>${escape(displayName)}</h1><p>${escape(displayDescription)}<br>${platformFields}</p><p class="hash">${requestedRef ? `${refOrigin === 'remote_default' ? '仓库默认分支' : '输入分支'}：${escape(requestedRef)}<br>` : ""}来源版本：${escape(sourceLabel)}<br>转换内容版本：${escape(manifest.content_digest)}</p></header><details><summary>来源文件 · ${(manifest.source?.files || []).length} 份</summary>${(manifest.source?.files || []).map((file) => `<p>${escape([manifest.source.locator?.root_path,file.source_path].filter(Boolean).join("/"))} · ${file.byte_size} 字节</p>`).join("")}</details><div class="summary"><span>${(content.documents || []).length} 份文档</span><span>${rules.size} 条规则</span><span>${questions.length} 个待确认项</span><span>${exclusions.length} 个排除单元</span></div><details><summary>规则集索引 AGENTS.md</summary>${renderMarkdown(agentsIndex)}</details><details><summary>排除项与处理决定${exclusions.length ? ` · ${exclusions.length} 项排除` : ""}</summary>${exclusions.map((unit) => `<p>${escape(unit.unit_ref)}：${escape(unit.reason)}</p>`).join('') || '<p>没有排除项。</p>'}${(content.resolutions || []).map((r) => `<p>${escape(r.decision)}：${escape(r.explanation)}</p>`).join('')}</details>${questionHtml}${errorHtml}<p class="origin-note">未单独标注的正文和代码为原文摘取；补充或修改会在对应位置注明。</p><div class="layout"><nav aria-label="规则目录"><b>规则目录</b><label for="rule-search">筛选规则</label><div class="search-field"><input type="text" role="searchbox" id="rule-search" placeholder="编号、标题或描述"><button type="button" id="clear-search" aria-label="清空筛选" title="清空筛选" hidden>×</button></div><p id="search-count" role="status" class="muted"></p><div class="directory">${directoryButtons.join('')}</div><p class="muted">通过对话修改内容。预览不会执行上传或发布。</p></nav><main><p id="no-matches" hidden>没有匹配的规则。</p>${articles}</main></div><footer>这是本地预览，尚未在平台生效。规则编号由平台分配。外部图片和链接内容未自动加载；含凭据的 URL 查询参数仅在展示中隐藏，来源快照保持原样。</footer></div><script>
+</style></head><body><div class="shell"><header class="hero"><span class="badge">编码规范原材料整理助手 · 本地草稿</span><h1>${escape(displayName)}</h1><p>${escape(displayDescription)}<br>${platformFields}</p><p class="hash">${requestedRef ? `${refOrigin === 'remote_default' ? '仓库默认分支' : '输入分支'}：${escape(requestedRef)}<br>` : ""}来源版本：${escape(sourceLabel)}<br>转换内容版本：${escape(manifest.content_digest)}</p></header><details><summary>来源文件 · ${(manifest.source?.files || []).length} 份</summary>${(manifest.source?.files || []).map((file) => `<p>${escape([manifest.source.locator?.root_path,file.source_path].filter(Boolean).join("/"))} · ${file.byte_size} 字节</p>`).join("")}</details><div class="summary"><span>${(content.documents || []).length} 份文档</span><span>${rules.size} 条规则</span><span>${questions.length} 个待确认项</span><span>${exclusions.length} 个排除单元</span></div><details><summary>规则集索引 AGENTS.md</summary>${renderMarkdown(agentsIndex)}</details><details><summary>排除项与处理决定${exclusions.length ? ` · ${exclusions.length} 项排除` : ""}</summary>${exclusions.map((unit) => `<p>${escape(unit.unit_ref)}：${escape(unit.reason)}</p>`).join('') || '<p>没有排除项。</p>'}${(content.resolutions || []).map((r) => `<p>${escape(r.decision)}：${escape(r.explanation)}</p>`).join('')}</details>${questionHtml}${errorHtml}<p class="origin-note">未单独标注的正文和代码为原文摘取；补充或修改会在对应位置注明。</p><div class="layout"><nav aria-label="规则目录"><b>规则目录</b><label for="rule-search">筛选规则</label><div class="search-field"><input type="text" role="searchbox" id="rule-search" placeholder="编号、标题或描述"><button type="button" id="clear-search" aria-label="清空筛选" title="清空筛选" hidden>×</button></div><p id="search-count" role="status" class="muted"></p><div class="directory">${directoryButtons.join('')}</div><p class="muted">通过对话修改内容。预览不会执行上传或发布。</p></nav><main><p id="no-matches" hidden>没有匹配的规则。</p>${articles}</main></div><footer>这是本地预览，尚未在平台生效。${confirmedNaming ? "文件名、规则编号按当前确认稿提交；平台发现冲突时，请回到助手修订。" : "规则编号由平台分配。"}外部图片和链接内容未自动加载；含凭据的 URL 查询参数仅在展示中隐藏，来源快照保持原样。</footer></div><script>
 (${bindPreviewNavigation.toString()})();
 </script></body></html>`;
   return { html, preview_digest: await canonicalHash({ content_digest: manifest.content_digest, requested_ref: requestedRef, ...(refOrigin ? {refOrigin} : {}), questions, validation, html }) };

@@ -3,6 +3,16 @@
 export const PACKAGE_SCHEMA = 'rule-local-package/v1';
 export const CONTENT_SCHEMA = 'rule-local-content/v1';
 export const PRIMARY_CATEGORY_SCHEMA = 'rule-local-content/v2';
+export const CONFIRMED_NAMING_SCHEMA = 'rule-local-content/v3';
+export const isPrimaryContent = (version) => version === PRIMARY_CATEGORY_SCHEMA || version === CONFIRMED_NAMING_SCHEMA;
+export const confirmedDocumentName = (value, category) => {
+  const match = typeof value === 'string' && /^([A-Z]{2,32})-(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/u.exec(value);
+  return match && match[0] === value && match[1] === category && match[2] !== '00' && match[3].length <= 120 ? match : null;
+};
+export const confirmedRuleNumber = (value, category) => {
+  const match = typeof value === 'string' && /^([A-Z]{2,32})-(\d{3})$/u.exec(value);
+  return match && match[0] === value && match[1] === category && match[2] !== '000' ? match : null;
+};
 export const CONFIRMATION_SCHEMA = 'rule-local-confirmation/v1';
 export const CONTENT_CONTRACT = 'rule-canonical-content/v1';
 export const RENDER_CONTRACT = 'rule-markdown/v2';
@@ -273,7 +283,10 @@ export const PACKAGE_JSON_SCHEMA = {
     primaryRule: ruleSchema(primaryClassification, currentRuleMetadata),
     contentV1: contentSchema(CONTENT_SCHEMA, 'document', 'rule'),
     contentV2: contentSchema(PRIMARY_CATEGORY_SCHEMA, 'primaryDocument', 'primaryRule'),
-    content: { oneOf: [ref('contentV1'), ref('contentV2')] },
+    namedDocument: documentSchema({ ...primaryClassification, confirmed_filename: string(159) }),
+    namedRule: ruleSchema({ ...primaryClassification, confirmed_rule_id: string(36) }, currentRuleMetadata),
+    contentV3: contentSchema(CONFIRMED_NAMING_SCHEMA, 'namedDocument', 'namedRule'),
+    content: { oneOf: [ref('contentV1'), ref('contentV2'), ref('contentV3')] },
     confirmation: object({
       schema_version: literal(CONFIRMATION_SCHEMA), content_digest: hash, decision: literal('confirmed'),
       confirmed_at: string(30, 20, '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$'),
@@ -330,7 +343,7 @@ export const validateManifest = (value) => validateAgainstSchema(value, PACKAGE_
 export function validateContent(value) {
   const version = value?.schema_version;
   if (version === CONTENT_SCHEMA) return validateAgainstSchema(value, PACKAGE_JSON_SCHEMA.$defs.contentV1, '/content');
-  if (version !== PRIMARY_CATEGORY_SCHEMA) fail('PACKAGE_SCHEMA_INVALID', '/content/schema_version', '不支持的本地正文版本。');
+  if (!isPrimaryContent(version)) fail('PACKAGE_SCHEMA_INVALID', '/content/schema_version', '不支持的本地正文版本。');
   const names = new Map();
   for (const collection of ['documents', 'rules']) {
     if (!Array.isArray(value[collection])) continue;
@@ -343,7 +356,20 @@ export function validateContent(value) {
       names.set(row.category_key, name);
     }
   }
-  return validateAgainstSchema(value, PACKAGE_JSON_SCHEMA.$defs.contentV2, '/content');
+  if (version === CONFIRMED_NAMING_SCHEMA) {
+    for (const [collection, field, parse] of [['documents', 'confirmed_filename', confirmedDocumentName], ['rules', 'confirmed_rule_id', confirmedRuleNumber]]) {
+      const used = new Map();
+      for (const [i, row] of (Array.isArray(value[collection]) ? value[collection] : []).entries()) {
+        const path = '/content/' + collection + '/' + i + '/' + field;
+        const m = parse(row?.[field], row?.category_key);
+        if (!m) fail('PACKAGE_NAMING_INVALID', path, collection === 'documents' ? '文件名须使用所属分类、两位非零序号和小写英文主题，例如 DB-01-mysql.md。' : '规则编号须使用所属分类和三位非零序号，例如 DB-001。');
+        const key = m[1] + '-' + m[2];
+        if (used.has(key)) fail('PACKAGE_NAMING_CONFLICT', path, key + ' 与 ' + used.get(key) + ' 的序号重复，请返回助手修订。');
+        used.set(key, path);
+      }
+    }
+  }
+  return validateAgainstSchema(value, version === CONFIRMED_NAMING_SCHEMA ? PACKAGE_JSON_SCHEMA.$defs.contentV3 : PACKAGE_JSON_SCHEMA.$defs.contentV2, '/content');
 }
 export const validateRuleMetadata = (value, path) => validateAgainstSchema(value, singleRuleMetadata, path);
 export const validateConfirmation = (value) => validateAgainstSchema(value, PACKAGE_JSON_SCHEMA.$defs.confirmation, '/confirmation');
@@ -444,6 +470,7 @@ export async function validatePackage(files, { requireConfirmation = true } = {}
   if (confirmation) ensure(confirmation.content_digest === manifest.content_digest, 'PACKAGE_CONFIRMATION_INVALID', '/confirmation/content_digest', '确认记录不属于当前内容，请重新预览并确认。');
 
   const source = manifest.source;
+  ensure(content.schema_version !== CONFIRMED_NAMING_SCHEMA || source.type === 'git', 'PACKAGE_NAMING_INVALID', '/manifest/source/type', '本地已确认命名只适用于 Git 来源。');
   const sources = uniqueBy(source.files, 'source_ref', '/manifest/source/files');
   uniqueBy(source.files, 'source_path', '/manifest/source/files');
   uniqueBy(source.files, 'package_path', '/manifest/source/files');
@@ -565,7 +592,7 @@ export async function validatePackage(files, { requireConfirmation = true } = {}
     const doc = documents.get(binding.document_ref);
     const sourceFile = doc && sources.get(doc.source_ref);
     const reference = indexReferenceKey(binding.reference, source.type);
-    const expectedReference = source.type === 'km' ? `km:${source.locator.content_id}` : sourceFile?.source_path;
+    const expectedReference = source.type === 'km' ? `km:${source.locator.content_id}` : content.schema_version === CONFIRMED_NAMING_SCHEMA ? doc?.confirmed_filename : sourceFile?.source_path;
     ensure(doc && reference && reference === expectedReference && !bindings.has(reference), 'PACKAGE_INDEX_INVALID', `/content/agents_index/bindings/${i}`, '索引引用不能唯一映射到真实文档。');
     bindings.set(reference, binding.document_ref); indexedDocuments.add(binding.document_ref);
   }

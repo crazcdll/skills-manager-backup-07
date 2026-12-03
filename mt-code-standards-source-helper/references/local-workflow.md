@@ -52,9 +52,26 @@ prepare 生成 source.json、sources/ 原件、source-receipt.json、semantic-in
 
 documents/rules 与机器 Schema 相同，唯块 provenance 使用 `{origin,unit_refs,reason}`，不手填 source_spans。每条 rule 都要有 `metadata`，字段对应单条规范 YAML：`ruleType`、`description`、`level`、`ruleTitle`、`ruleVersion`、`severity`、`language`、`framework`。新建 L2 固定 `level: L2`；`ruleSetId` 和 `owner` 是平台导入时才补入的字段，不能在本地包中伪造。缺省 metadata 时工具只为预览生成可追溯的默认值，用户确认前仍可修改。coverage 只写 `{unit_ref,disposition,targets,reason}`，工具从固定单元补 source_ref、范围与 Hash。content 的 schema_version、content_contract、agents_index 由工具生成，不能在草稿中手填。
 
+#### Git 命名修订
+
+Git 新稿使用 `rule-local-content/v3`。文件 basename 取自固定来源，规则号取自与该条规则关联的原文标题（例如 `## DB-037 校验查询条件`），单规则文件也可使用 YAML 开头的 `ruleId` / `rule_id`。不要从正文举例、交叉引用、文件序号、标题里的任意数字猜规则号。将每个原文标题所在单元和对应正文准确纳入该条规则的 coverage。
+
+合规项原样保留；文件使用 2–32 位大写英文分类、两位正序号及 ≤120 字符的小写 ASCII 字母/数字主题，词间可用单个连字符分隔。规则使用自己的 2–32 位大写分类和三位正序号。文件、规则的序号分别在本规则集的同分类中唯一，不要求连续。脚本会报告具体不合规项及冲突双方。用户自改时，等待新 Git 提交后在新目录重新 prepare；不要对旧快照使用 resume。只有用户点选“请助手修订/生成”后，才可以在 draft 顶层添加：
+
+```json
+{
+  "naming_repairs": [
+    {"action":"helper_repair","target_ref":"doc_one","value":"DB-07-index-safety.md","reason":"用户选择由助手修订 database.md"},
+    {"action":"helper_repair","target_ref":"rule_two","value":"DB-205","reason":"用户授权为缺号的第二条规则生成编号"}
+  ]
+}
+```
+
+明确从平台收到目标名称/编号占用的反馈时，可在用户授权后用 `platform_conflict` 修订这一项，reason 记录平台退回原因，不得用它覆盖没有冲突的有效原名。每次修改重新 preview，展示原材料、最终文件名、编号、索引和修订决定；全部问题解决且用户确认当前摘要后才封包。两个 confirmed 字段由脚本写入内容摘要，不手填。助手不会改写来源仓库。
+
 #### 主分类选择
 
-新草稿的每个 documents、rules 条目都写 `category_key`（2–32 个大写 ASCII 英文字母）和 `category_name`（1–100 个字符的单行可读名称）。同一规则集同一缩写使用同一个名称。一个文件可收录多个不同主分类的规则；按文件的主要职责选择文件分类，逐条按风险选择规则分类。两种序号由平台分别分配。本地不编正式号，不写 `subcategory_key` 或补 `general`。
+新草稿的每个 documents、rules 条目都写 `category_key`（2–32 个大写 ASCII 英文字母）和 `category_name`（1–100 个字符的单行可读名称）。同一规则集同一缩写使用同一个名称。一个文件可收录多个不同主分类的规则；按文件的主要职责选择文件分类，逐条按风险选择规则分类。Git 两种序号均按本地确认稿提交；学城沿用平台分配。不写 `subcategory_key` 或补 `general`。
 
 根据[规范 §4.1/5.1](https://km.sankuai.com/collabpage/2786025690)优先检查与正文匹配的方向。以下是推荐候选，允许自定义缩写和名称：
 
@@ -64,7 +81,7 @@ documents/rules 与机器 Schema 相同，唯块 provenance 使用 `{origin,unit
 | 通用风险 | DB（数据库）、DEP（依赖管理）、SEC（安全编码）、HA（高可用）、ARCH（架构）、FUND（资金安全） |
 | 前端 | LANG（语言与类型）、UI（界面与交互）、STATE（状态管理）、DATA（数据处理）、PERF（性能）、PLAT（平台兼容） |
 
-先读要求及触发条件，识别此条规则主要防止的风险，再给出推荐缩写和可读名称；多个方向交叉时只选一个，关联关系保留在正文。不能仅凭文件名猜测或替用户确认。没有足够依据时在预览列出待确认项。用户可通过对话改分类，之后重新生成预览并确认。新草稿只生成 `rule-local-content/v2`；旧 `rule-local-content/v1` 已封包仍按原合同和哈希核验，旧未确认草稿应先补主分类再预览。
+先读要求及触发条件，识别此条规则主要防止的风险，再给出推荐缩写和可读名称；多个方向交叉时只选一个，关联关系保留在正文。不能仅凭文件名猜测或替用户确认。没有足够依据时在预览列出待确认项。用户可通过对话改分类，之后重新生成预览并确认。新 Git 草稿生成 v3，学城沿用 v2；已封包 v1/v2 仍按原合同和哈希核验，旧未确认草稿应先补主分类再预览。
 
 旧草稿中成对的 `metadata.category` 和 `metadata.status` 会在重新生成预览时校验并从新输出中去掉，不改动草稿和来源快照。新预览需重新确认。已确认的旧包仍可原样校验和渲染，保留原字段、顺序及哈希，无需迁移。
 
@@ -94,7 +111,7 @@ Git 可从单个或连续单元唯一匹配精确摘录；工具计算原始字�
 
 同侧相邻代码块放在同一个推荐/错误写法模块中，各自保留语言、说明和代码；中间有正文或切换正反例时按原顺序分组。预览分组不会改变草稿、证据范围或转换包的代码块。
 
-preview 输出正文卡片、单条规范元数据、示例语言与高亮、来源标识、「规则文件 / 触发条件」两列文件索引、排除决定和待确认项。该索引原样写入转换包 AGENTS.md；已确认的旧三列、四列索引仍可读取。超过十条规则按页展示，确认针对完整内容。HTML 不加载外部资源，用户提供内容经转义；Markdown 为本地受限展示，不是新事实来源。
+preview 输出正文卡片、单条规范元数据、示例语言与高亮、来源标识、「规则文件 / 触发条件」两列文件索引、排除决定和待确认项。该索引原样写入转换包 AGENTS.md；已确认的旧三列、四列索引仍可读取。规则目录可按编号或标题筛选，确认针对完整内容。HTML 不加载外部资源，用户提供内容经转义；Markdown 为本地受限展示，不是新事实来源。
 
 待确认规则可以暂留 execution_level 为空或暂缺省略原因，preview 会显示校验问题；最终 confirm 必须通过全部校验，不能将暂缺值带入转换包。平台元信息不进入本地 content_digest；平台填写规则集名称、Owner 或适用范围后，按平台流程进行再次校验。
 

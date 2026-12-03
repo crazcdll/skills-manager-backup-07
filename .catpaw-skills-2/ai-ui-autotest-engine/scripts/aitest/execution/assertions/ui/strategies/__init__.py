@@ -1,1 +1,0 @@
-# assertions/ui/strategies package

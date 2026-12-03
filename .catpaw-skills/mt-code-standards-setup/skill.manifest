@@ -1,18 +1,18 @@
 skill-manifest-version: 1
-skill-id: c00679b18ced50040367ba44816a84994a9365a0e5e0038b38c4ad7f67f7c2ce
+skill-id: da9c7b34b8a1be23abe4c34bd8e1bb7a965ff02b20fd6e179ee5e3e1fcda8d36
 
 files:
   bd71c8694aa7b1459d913c0569d80f3cd927272697283e6e3cd1cddad91c0561  AGENTS.md
-  cc070d0f2a45b4cd7dc70e10896d8a6bb1988f842e360506c47ed9836792958c  README.md
-  ea26be9c5f0cfee10bef416129f3baee4e41c854bcf2cb9959001ab723e9589d  SKILL.md
+  e9578a4e72a03bb99c10ee5af6c688adb2181bc0aa0ac670ae8f3616370b8f55  README.md
+  ff4397d7677eaf3041bfdd7a8cf1cf5ff960b875215baf98cc6935ced5b1c062  SKILL.md
   54e338e3bf7c01faac79914d95a1a98f9e516bb6912d4d40eea6f74aaf1db394  agents/openai.yaml
   218dcffc419a8e843ed8e2f0f7c401f8925fde748fa06158ec2a82f9c85efc7f  assets/mtcli-service.json
   ed805306b4ceff060ae5528d0508cb5c4c3f1906db493d48c2e4e7a98204ec4e  bin/mt-code-standards.mjs
   4639c5ae3d3a8499418ddd42ff41c1dee7e2c849a9095d27755b55a5dfbf8e1a  bin/mt-code-standards.test.mjs
-  4544072163448631aa616cfaf9b6e53dbce65ce4282f1b2872a80fcf294f9625  package.json
+  beae3854b37daf26c7c1aa62a24b39ce3cf91dc24dccd708d55194488787588e  package.json
   8397c80e0636045f04cf91002499b86a91d4e790e6c8831809d97901bc7b2103  references/mtcli-integration.md
   a7d5289c1b3603ea457c5b585b632d58fcea1dee8cca286b8e26640215a6caf1  references/sso-platforms.md
-  e5b67936a4d10436ef3064107e2a24e6bce91e2b5e6922e6c9ce0127717c5cc8  scripts/agents-index.mjs
+  4062350f035fb96a929bdca69c1b756d8705b0586bfe84d2fa29b7b6a868fc1f  scripts/agents-index.mjs
   945f8f62ea8573f8539b1427a6ce769d83c5e192fa07dfa5182bda17afe75bfc  scripts/agents-index.test.mjs
   9bf5d1c34e5a7bfe0b9c772340e15a79f84888f019f9f1fb016341e0c4341038  scripts/download-observation.mjs
   6997919cae9de832f1fc20600cdcf78690dd7691bfdebac60668c5f33fc15efd  scripts/fixtures/agents-index-runner.json
@@ -20,7 +20,7 @@ files:
   4f4fb6db8695807923c7b3eff977438656f7d61a60b0fb706bb836698834d812  scripts/mtcli-transport.test.mjs
   ecc40c26d626b25ff45f1ec145cf8bc27318a47258a58177a1310741f6edabb5  scripts/portable-user-auth.mjs
   823e2e2f80dec6b2e9459e00d73ed6726d8e2b72a3f9be7749f43d0e1c682cba  scripts/portable-user-auth.test.mjs
-  355f577bedb938b870c2f1bf864cb9b23d819b62b735927db1fa21842e63f21d  scripts/resolve-effective-rules.mjs
+  dea0eb467f084f7880f6b444f8724febf04be4a98684d2d4113003101237e73f  scripts/resolve-effective-rules.mjs
   9bb81a34add44ca31b80a13d3b260c61a426c73ddcfc5a75ea8f1be1700cf79c  scripts/resolve-effective-rules.test.mjs
   783d7067a3e35afbc630adb60ff5083504260c903e9a1edaa10a57df68c0f14b  scripts/sync-effective-rules-with-sso.mjs
   4fcc98b8dab2ce7105cea0dacf243ceb5a0d0bd4bbcb8e599be033c9ce7fce19  scripts/sync-effective-rules-with-sso.test.mjs

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "56688f42-4c36-474a-b461-280c2d357804",
+  "path": "mt-data-tools",
+  "path_key": "mt-data-tools",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

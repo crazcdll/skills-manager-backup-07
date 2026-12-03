@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "547e8404-db26-40d9-8066-1a11c7c330e8",
+  "path": "yx-rules-bootstrap",
+  "path_key": "yx-rules-bootstrap",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

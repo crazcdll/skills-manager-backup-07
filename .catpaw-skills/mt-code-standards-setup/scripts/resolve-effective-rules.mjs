@@ -892,9 +892,8 @@ const validateBundle = (body, knownSnapshotId, expectedStage = "", requireLayout
       dependency_hash: snapshot.dependency_hash,
     } : {}),
   };
-  if (explicit && (!hasAgentsIndexes || !Array.isArray(body.agents_indexes) || body.agents_indexes.length !== releaseRefs.length
-    || body.agents_indexes.some(e => !e.index.content?.trim()))) {
-    fail("RULE_BUNDLE_AGENTS_INDEX_INVALID", "指定版本的规则集缺少完整索引");
+  if (explicit && (!hasAgentsIndexes || body.agents_indexes.length !== releaseRefs.length)) {
+    fail("RULE_BUNDLE_AGENTS_INDEX_INVALID", "规则包没有为每个指定版本说明索引状态");
   }
   if (sha256Hex(canonicalJson(snapshotProjection)) !== snapshot.snapshot_id) {
     fail("RULE_BUNDLE_SNAPSHOT_HASH_MISMATCH", "规则包 snapshot_id 校验失败");

@@ -6,7 +6,7 @@ description: "按用户指定的仓库名称或当前 Git 仓库，从业务研�
 metadata:
   skillhub.creator: "zhangce07"
   skillhub.updater: "zhangce07"
-  skillhub.version: "V31"
+  skillhub.version: "V32"
   skillhub.source: "FRIDAY Skillhub"
   skillhub.skill_id: "141006"
   skillhub.high_sensitive: "false"
@@ -38,7 +38,7 @@ node <skill_dir>/scripts/sync-effective-rules-with-sso.mjs --mode catalog --page
 node <skill_dir>/scripts/sync-effective-rules-with-sso.mjs --mode explicit --selection-file selections.json --stage coding --output-dir ./project
 ```
 
-选择文件是 `{"selections":[{"rule_set_id":"…","release_id":"…"}]}`。不传 MIS、仓库或订阅；混合领域或只选 L2 均可。只更新选中的已发布版本，保留其他受管规则和用户文件。目录查询无需 stage；有后续页时递增页码。服务不支持显式版本时停止，不换成仓库默认版本。
+选择文件是 `{"selections":[{"rule_set_id":"…","release_id":"…"}]}`。不传 MIS、仓库或订阅；混合领域或只选 L2 均可。只更新选中的已发布版本，保留其他受管规则和用户文件。指定版本缺少 `AGENTS.md` 时照常安装正文，并在结果中提示；不要补写或借用其他版本的索引。目录查询无需 stage；有后续页时递增页码。服务不支持显式版本时停止，不换成仓库默认版本。
 
 先读取目标项目 AGENTS.md/CLAUDE.md 和工作区状态。本次仅管理 `.mdp/rules/` 下平台认领的规则和索引。
 

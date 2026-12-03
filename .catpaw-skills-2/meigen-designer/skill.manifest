@@ -1,0 +1,13 @@
+skill-manifest-version: 1
+skill-id: b501e5691e6d7e8d8ce1e32b7e8fdd04b3702f1f2ef8e0f5d1adb63d1e45b4cc
+
+files:
+  3ad9a2a07f937cc68a3d824b6a7cee1205e3287677208722498f5c8fd2eec4ce  .skillignore
+  84db7d39ae86fe128e59fc262f658eabd7cf4655d3da6f4e39dac80738460359  SKILL.md
+  27e07e2de1687cb55093abf4bd582e62c9c0d52acb4d98b8f6fc3bfcb71dd4c4  evals/evals.json
+  4855b8d22430409f50219c8330ecb6d47866a07c07253b8ad7f81606d3e6b2c9  references/block-types.md
+  bc3c6fe71e0b1371f69932f0e15d99c1da320661d6af8f3460806678bf0c1451  references/config-options.md
+  dbf095ca2fe611def5b5023c64594a9fcd5724c7eccd2b7bc23fc734558ae541  scripts/common.py
+  081c06b10af7f1fed80b79c3fc5d2713771dfd6ee6493456f51f6f06d4f20654  scripts/generate.py
+  24a454c9ef6a497a76f064076e523c6ee3db40a3cf6b5b92fb1f1d864d22f329  scripts/poll.py
+  87fbcf110fe40ed8473a627a363f260d00a825b751f15864d196531c47a1eabd  scripts/upload-to-s3.py

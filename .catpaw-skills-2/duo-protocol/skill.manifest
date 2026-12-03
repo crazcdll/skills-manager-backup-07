@@ -1,0 +1,16 @@
+skill-manifest-version: 1
+skill-id: 2b3baf395719baea015ad85cf919a92ee191b897576d8835c854505e7fabb34a
+
+files:
+  72a879a5be0cc3e3bf0ca0f75f633b3a4e189e34336e01871dd17f0b188c56d9  SKILL.md
+  6c571db3a2b02e89d94bd10eebe40e5003cccdf155b30e1a38c52b35325cbd46  references/case-study/CS-expression-troubleshoot.md
+  d1aeae126829d92a0749c8f594bd3e9942cb380022ac93b6e529d3cb1509349b  references/case-study/CS-generate-skeleton.md
+  d5ad3824aa3a502568803d33f26b6f866937ee841b6e18a35367606bb47bd541  references/case-study/CS-modify-best-practice.md
+  a031d85f3224d0577fb0e1acf37ea6218519769e888a31c106c01150c41a3e33  references/duo-terminology.md
+  32cb8cbd02627c26a8eb82e3b1a9308b6c0cb1b959227b57e275ceca3890701f  references/protocol-structure.md
+  670657485046816186c9556066c4c5efbc5814aa344ae547099b5f804afc2087  references/rules/common-events.md
+  31a7a47b14bc76d27f7380b2a248fa042a64e4500089c0e3224407f991422823  references/rules/common-expression.md
+  5c6c47d7eeb811fd2ddf8448903aad3a81ffc6bea989aba4f76d48a288a47960  references/rules/material-query.md
+  4b621916b4c95a30622a6985070344dc178ac6c0cd241626de3f4e149fda6313  references/scenarios/generate-protocol.md
+  ebc062540f64410284087f4a221fb0cc7f87a31bafbd10fb25c4d16ae36834c6  references/scenarios/modify-protocol.md
+  d15ae74d8caf9a58b795fba46ae6283b406af74a0bd9126ba552402b282b3749  references/scenarios/troubleshoot-protocol.md

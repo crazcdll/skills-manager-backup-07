@@ -1,0 +1,33 @@
+skill-manifest-version: 1
+skill-id: ba9b49b2e326df683e3e9f2ccdf64f821ef86371f965ac46f4c9c71b5f1dda39
+
+files:
+  4bbfb416ddb638233e3f00beae6468a7cd0124e80324d7cfa634bf5154980e16  SKILL.md
+  082787dc2c1c28f539ddfe032861a88dc6fb1dc444a28af0eb660845b1ec07b1  references/component-crash-chart/CHANGELOG.md
+  e6e1a0ef06d29aa637d6708ebe6c13d21f323a6b706b6c1aef88fa51d1d11ad4  references/component-crash-chart/README.md
+  a40bcdd51e48d89341a5c1db1171d20a69f9d06b8a9b699f659dabccaa95c865  references/component-crash-chart/SKILL.md
+  f22cfcd0234f031e103cafb4c3ec3d5d9ebe0765617f5afb50ca2aa10f5d57f3  references/component-crash-chart/config/mcporter.json
+  22105014fd7a684ad25d95ea3050affc45d58a61e7347e2c2df0cf638bc5d68c  references/component-crash-chart/references/presets.md
+  c3e52548921881c7d54875508848cb06479cf8fcd914a20008713ce7779b1ede  references/component-crash-chart/scripts/__pycache__/generate_chart.cpython-312.pyc
+  da907f63b731706fdd4e8ff618b542f77ca4254ae01b6a3a8385e71fe9786dc9  references/component-crash-chart/scripts/__pycache__/watch.cpython-312.pyc
+  cf5925e2240e7d7217d987981fd2fa3fd22b1ed791bbc1d93445a299f4a91c0a  references/component-crash-chart/scripts/generate_chart.py
+  5f9866dc8648300362bd4fa0bac74b8e58dffccb8c797b1ced6fa8fe360f3629  references/component-crash-chart/scripts/watch.py
+  6f5e4adfdb0b22189294c70e36cac1738f37875c96a5f6fdb54b16babce7c81a  references/crash-alarm-check/CHANGELOG.md
+  272e5227fe01a6de3c985f8bd0e526322b4cb82bfb99920fd28ed84a4ae3565b  references/crash-alarm-check/README.md
+  deb32823661661551286d30b4265262acad89c343b81972cf0dd627e15688869  references/crash-alarm-check/SKILL.md
+  1aeb535f6e8055a088fc6adb0468bdd957978aa01825d40635389a5d77a137b8  references/crash-alarm-check/references/example.md
+  a70dca05b39397f7d84ce8c13e2317771ec39366564f3ba23b900bdfcb5a4bf4  references/crash-alarm-check/references/exception-types.md
+  b224bd7976d9c6996b78d1fc1087180639de88813235f201ecff70060f238973  references/crash-wave-analysis/CHANGELOG.md
+  030c7e1a506ae8e410681d2dece9c12de843f2acdad7c135cfa40c113b34a9bc  references/crash-wave-analysis/README.md
+  10c10570752d8b28fd78ff0a59e0b86ce9beee225526e09a32c3bd196e5a5b27  references/crash-wave-analysis/SKILL.md
+  e370eccf66055f9c36f7faecb1e9dd10670ae887587773af6e6a809ae26576d9  references/dashboard-patrol/SKILL.md
+  42ca23ef051a611c310e0b346fc28ccddd988e0849bab0983dd72b1c706e2743  references/general-metric-analysis/SKILL.md
+  e58e0e08a354005d749d1f5b56319b4c69dba50ed96864a44639659a73c132ad  references/mrn-arch-compare/SKILL.md
+  9d6a4daba75726b5edafcf93ed64a453b0a2a00853b44c9fada07d2a897cca6d  references/owl-web-error-analysis/SKILL.md
+  064790a275c88624c745c963e61de578e0e1bfc347f52062c1bf22cf1c023b60  references/raptorfe-allquery/SKILL.md
+  c7f2ad5a8ecf57e73ef5d1350d064970f80aae69b9b39c64ec8cbad5ebc32030  references/raptorfe-dashboard-create/SKILL.md
+  90ecb770dc4dae1760c82f0fef80c2b8764645dc0baa88f2dfb0a6a1d4530396  references/raptorperf-alert-analyzer/SKILL.md
+  6c7919c5e3b72128f4c05c3b6f8f295cdee3eeb3528090bbbc643e27128fbc83  references/rcf-raptor-anylisize/SKILL.md
+  dcb09e177db5d5f71b79ed74b4d8deae7e9dbac52c1b940e8f1da51c1e0ee37e  references/uuid-error-query/CHANGELOG.md
+  a7b8f33d24db4c7f3506fa0904176734d54173e046810f5a542e0ce046c41e8c  references/uuid-error-query/README.md
+  f0b84acb9906dc0c330e37e1dab3772511c7ffde387a3a76b73932ddcc473d48  references/uuid-error-query/SKILL.md

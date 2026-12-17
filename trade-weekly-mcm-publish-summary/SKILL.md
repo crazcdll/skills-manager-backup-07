@@ -31,10 +31,9 @@ liuxin62      刘欣
 liulichao     刘立超
 zhangce07     张策
 wangyu193     王宇
-wb_xuweixin   许未鑫
-hwhm_mamenglong  华为-马孟龙
 liyanyan25    李炎炎
-zhangyanbing  张艳兵
+huangshuiqing 黄水清
+wangshicheng05 王事成
 ```
 
 ## 执行流程

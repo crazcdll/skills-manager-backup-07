@@ -1,0 +1,14 @@
+skill-manifest-version: 1
+skill-id: 224c91ed608c0cf823c4e6d623cf286bede38a14321f089bddc15f64d54b6813
+
+files:
+  f7aed1691e51621d28dec512c0ec1d32e3c6492385540872c9bdcde2e0c6f194  SKILL.md
+  62f3069969c76f2b768ff7a003a69ef697c0782645a7bd3013685d5361558670  evals/evals.json
+  636d32b0121604124f5c34254e7c3231b03fdf4dc264d2f06e7b225b50a1a73b  examples/prompt-copy-system-metrics.md
+  d0fd344afc68c0655abc89f2547a1e0008b7fcb4b82f4d11394b2f44d14f477d  examples/sales-main.md
+  8714d69f1f87981e6776a07b32c70d28ef0e7e9db87d53fa1d006653e0938807  examples/system-metrics-3.md
+  e1b4b1a5b01238a2b205ff7c08791370a30e55c40a8cb1048bf050e556b3e24d  references/config-format.md
+  05be138eac9d7fea12843c5de8e629c0061685299c38cec3a91872dea3d960f8  references/platform-notes.md
+  b5d32a17a54e84896fb276ebfffbac42fc1b6ae76f97069a22631b1482cfd072  scripts/raptor_metric.py
+  4bc4fdf904a196801bf026d630990acbd6d8ed706a73c91e80a8e0b64d82b140  tests/fixtures/captured.json
+  71aec9992a3a027498a5875e8a91ec52322be71d3cc0d3cc7840c7b15aedd21c  tests/test_raptor_metric.py

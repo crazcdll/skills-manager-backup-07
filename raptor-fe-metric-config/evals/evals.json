@@ -1,0 +1,35 @@
+{
+  "skill_name": "raptor-fe-metric-config",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "把 FE_rn_mzg_sales-main 下的 franchisee_launch_duration 这个指标导出成配置文档，保存到 /tmp/launch-duration.md，然后预览一下它的配置。",
+      "expected_output": "执行 export --appkey FE_rn_mzg_sales-main --name franchisee_launch_duration --out /tmp/launch-duration.md，再执行 preview。文件中包含一个 raptor-metric 代码块，指标名、显示名称、8 个维度、筛选维度组合 seg×os、单位 ms 都与线上一致。全程没有写入线上。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "我想在 FE_rn_mzg_sales-order 项目里配一个和 sales-main 的 franchisee_launch_timing 一模一样的指标，帮我弄好。",
+      "expected_output": "先 export 源指标，得到带 raptor-metric 代码块的文档；改头部 appkey 为 FE_rn_mzg_sales-order（或使用 --appkey），preview 确认所属项目变为 rn_mzg_sales-order；执行 apply 演练并把计划展示给用户（该项目下已存在同名指标，计划应为“更新”并列出差异字段，所属项目不可修改会提示）。在用户确认计划之前不执行 --yes。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "这是我们的指标配置文档 /tmp/metrics.md，帮我检查一下线上的配置和文档是不是一致，不一致的地方列出来。",
+      "expected_output": "执行 verify --file /tmp/metrics.md，按指标列出 一致 / 不一致（差异字段及文档值、线上值）/ 缺失。只读操作，不修改线上。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "帮我在 FE_xxx 项目下新建一个指标：名字 CartQueryRetryRate，显示名称“加车后购物车查询重试率”，统计次数和平均值，口径是“加车后购物车查询触发重试的比例”，维度 aligned（重试后快照是否一致，限制个数 10）。配置文档我放在 /tmp/cart-metrics.md 了。",
+      "expected_output": "先 preview 校验文档字段；再 apply 演练，展示将新建的指标及将执行的请求（保存指标、保存维度、保存口径），所属项目按 FE_xxx 推导；等用户确认后才 apply --yes，写入后回读核对并转述结果。",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "文档里的 aggMethod 我改了一下，预览报错了，帮我看看哪里写错了。",
+      "expected_output": "读取 preview 的报错信息，指出字段名应为 aggMethods（复数），说明字段名写错不会被忽略而是直接报错，修改文档后重新 preview 通过。",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "bf277a10-8f7e-4608-9a03-c836238ccb9c",
+  "path": "raptor-fe-metric-config",
+  "path_key": "raptor-fe-metric-config",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

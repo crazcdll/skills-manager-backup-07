@@ -1,0 +1,687 @@
+{
+ "_note": "全部取自 2026-12-09/10 在 Raptor 页面上的真实抓包与接口直调记录，用于回归测试。response 为完整响应；抓包时被截断的响应只保留 response_text",
+ "page_create_save": {
+  "request": {
+   "type": "FE_METRIC",
+   "appkey": "FE_rn_mzg_sales-main",
+   "title": "【CatPaw抓包】临时测试指标(可删除)",
+   "baseKeys": {
+    "f2s_metric": "catpaw_capture_test"
+   },
+   "metricUnit": "",
+   "combineTags": [],
+   "distinctCombineTags": [],
+   "distinctTags": [],
+   "aggMethods": [
+    "COUNT",
+    "RECKONCOUNT"
+   ],
+   "aggSizes": [
+    {
+     "size": 1,
+     "unit": "MIN"
+    },
+    {
+     "size": 1,
+     "unit": "DAY"
+    }
+   ],
+   "visType": "METRIC",
+   "dyeing": false,
+   "owners": [
+    "sunweiyang"
+   ],
+   "creator": "sunweiyang",
+   "updater": "sunweiyang"
+  },
+  "response_text": "{\"code\":10000,\"message\":\"指标保存成功,但没有设置指标上下限.\",\"result\":{\"id\":1160900,\"scoutMetricKey\":{\"type\":\"FE_METRIC\",\"baseKeys\":{\"f2s_metric\":\"catpaw_capture_test\"}},\"config\":{\"aggMethods\":[\"COUNT\",\"RECKONCOUNT\"],\"aggSizes\":[{\"step\":1,\"unit\":\"MIN\"},{\"step\":1,\"unit\":\"DAY\"}],\"disableTypePlugin\":false,\"visType\":\"METRIC\",\"combineTags\":[],\"distinctCombineTags\":[],\"distinctTags\":[],\"multiTags\":[\"dyeingTag\",\"dyeingId\"],\"dyeing\":false,\"numTags\":null,\"strTags\":null,\"logAggTags\":[\"message\"],\"combineTagsSnapshot\":null,\"distinctCombTagsSnapshot\":null,\"valueWhenEmpty\":null,\"metricUnit\":\"\",\"quantileAsc\":null},\"title\":\"【CatPaw抓包】临时测试指标(可删除)\",\"appkey\":\"FE_rn_mzg_sales-main\",\"owners\":[\"sunweiyang\"],\"creator\":\"sunweiyang\",\"updater\":\"sunweiyang\",\"status\":1,\"ignoreType\":false,\"metricType\":null,\"updateTime\":1796823138130,\"valueMin\":null,\"valueMax\":null,\"dyeing\":false,\"lid\":1160900,\"key\":\"FE_METRIC\"},\"success\":true}",
+  "response": {
+   "code": 10000,
+   "message": "指标保存成功,但没有设置指标上下限.",
+   "result": {
+    "id": 1160900,
+    "scoutMetricKey": {
+     "type": "FE_METRIC",
+     "baseKeys": {
+      "f2s_metric": "catpaw_capture_test"
+     }
+    },
+    "config": {
+     "aggMethods": [
+      "COUNT",
+      "RECKONCOUNT"
+     ],
+     "aggSizes": [
+      {
+       "step": 1,
+       "unit": "MIN"
+      },
+      {
+       "step": 1,
+       "unit": "DAY"
+      }
+     ],
+     "disableTypePlugin": false,
+     "visType": "METRIC",
+     "combineTags": [],
+     "distinctCombineTags": [],
+     "distinctTags": [],
+     "multiTags": [
+      "dyeingTag",
+      "dyeingId"
+     ],
+     "dyeing": false,
+     "numTags": null,
+     "strTags": null,
+     "logAggTags": [
+      "message"
+     ],
+     "combineTagsSnapshot": null,
+     "distinctCombTagsSnapshot": null,
+     "valueWhenEmpty": null,
+     "metricUnit": "",
+     "quantileAsc": null
+    },
+    "title": "【CatPaw抓包】临时测试指标(可删除)",
+    "appkey": "FE_rn_mzg_sales-main",
+    "owners": [
+     "sunweiyang"
+    ],
+    "creator": "sunweiyang",
+    "updater": "sunweiyang",
+    "status": 1,
+    "ignoreType": false,
+    "metricType": null,
+    "updateTime": 1796823138130,
+    "valueMin": null,
+    "valueMax": null,
+    "dyeing": false,
+    "lid": 1160900,
+    "key": "FE_METRIC"
+   },
+   "success": true
+  }
+ },
+ "page_create_definition": {
+  "request": {
+   "items": [
+    {
+     "metricId": "1160900",
+     "definition": "CatPaw 接口抓包用的临时测试指标，验证完成后删除",
+     "appkey": "FE_rn_mzg_sales-main",
+     "title": "catpaw_capture_test"
+    }
+   ]
+  },
+  "response_text": "{\"data\":\"新增: 1, 更新: 1\",\"error\":null}",
+  "response": {
+   "data": "新增: 1, 更新: 1",
+   "error": null
+  }
+ },
+ "page_edit_save_981361": {
+  "type": "FE_METRIC",
+  "appkey": "FE_rn_mzg_sales-main",
+  "title": "【喵掌柜】启动打点节点时间戳",
+  "baseKeys": {
+   "f2s_metric": "franchisee_launch_timing",
+   "f2s_project": "rn_mzg_sales-main"
+  },
+  "metricUnit": "time,ms",
+  "valueWhenEmpty": null,
+  "combineTags": [
+   [
+    "node",
+    "os"
+   ]
+  ],
+  "distinctCombineTags": [
+   [
+    "node",
+    "os"
+   ]
+  ],
+  "distinctTags": [],
+  "aggMethods": [
+   "COUNT",
+   "RECKONCOUNT",
+   "TP10",
+   "TP50",
+   "TP90",
+   "TP95",
+   "TP99",
+   "TP999"
+  ],
+  "aggSizes": [
+   {
+    "size": 1,
+    "unit": "DAY"
+   },
+   {
+    "size": 1,
+    "unit": "MIN"
+   }
+  ],
+  "maxValue": null,
+  "minValue": null,
+  "visType": "METRIC",
+  "dyeing": false,
+  "owners": [
+   "sunweiyang"
+  ],
+  "creator": "sunweiyang",
+  "updater": "sunweiyang",
+  "metricId": "981361"
+ },
+ "page_tags_save_981361": {
+  "metricId": "981361",
+  "scoutTagList": [
+   {
+    "metricId": "981361",
+    "tagName": "result",
+    "desc": "结果状态（如首页数据刷新成功/失败）",
+    "type": "codec",
+    "limit": 20,
+    "mandatory": false
+   },
+   {
+    "metricId": "981361",
+    "tagName": "path",
+    "desc": "热启场景页面路径",
+    "type": "codec",
+    "limit": 1000,
+    "mandatory": false
+   },
+   {
+    "metricId": "981361",
+    "tagName": "node",
+    "desc": "打点节点",
+    "type": "codec",
+    "limit": 50,
+    "mandatory": false
+   },
+   {
+    "metricId": "981361",
+    "tagName": "os",
+    "desc": "操作系统",
+    "type": "codec",
+    "limit": 20,
+    "mandatory": false
+   },
+   {
+    "metricId": "981361",
+    "tagName": "bundle_name",
+    "desc": "bundle名",
+    "type": "codec",
+    "limit": 20,
+    "mandatory": false
+   },
+   {
+    "metricId": "981361",
+    "tagName": "render_type",
+    "desc": "首屏渲染口径：exact/approx",
+    "type": "codec",
+    "limit": 10,
+    "mandatory": false
+   },
+   {
+    "metricId": "981361",
+    "tagName": "is_first_launch",
+    "desc": "是否首次启动（冷启去重后仅首启上报）",
+    "type": "codec",
+    "limit": 10,
+    "mandatory": false
+   },
+   {
+    "metricId": "981361",
+    "tagName": "launch_type",
+    "desc": "启动类型：cold/hot",
+    "type": "codec",
+    "limit": 10,
+    "mandatory": false
+   }
+  ]
+ },
+ "direct_edit_save": {
+  "request": {
+   "metricId": "1160900",
+   "type": "FE_METRIC",
+   "appkey": "FE_rn_mzg_sales-main",
+   "title": "【CatPaw抓包】临时测试指标(可删除)",
+   "baseKeys": {
+    "f2s_metric": "catpaw_capture_test",
+    "f2s_project": "rn_mzg_sales-main"
+   },
+   "metricUnit": "",
+   "valueWhenEmpty": null,
+   "combineTags": [],
+   "distinctCombineTags": [],
+   "distinctTags": [],
+   "aggMethods": [
+    "COUNT",
+    "RECKONCOUNT"
+   ],
+   "aggSizes": [
+    {
+     "size": 1,
+     "unit": "MIN"
+    },
+    {
+     "size": 1,
+     "unit": "DAY"
+    }
+   ],
+   "maxValue": null,
+   "minValue": null,
+   "visType": "METRIC",
+   "dyeing": false,
+   "owners": [
+    "sunweiyang"
+   ],
+   "creator": "sunweiyang",
+   "updater": "sunweiyang"
+  },
+  "response_text": "{\"code\":10000,\"message\":\"指标保存成功,但没有设置指标上下限.\",\"result\":{\"id\":1160900,\"scoutMetricKey\":{\"type\":\"FE_METRIC\",\"baseKeys\":{\"f2s_metric\":\"catpaw_capture_test\",\"f2s_project\":\"rn_mzg_sales-main\"}},\"config\":{\"aggMethods\":[\"COUNT\",\"RECKONCOUNT\"],\"aggSizes\":[{\"step\":1,\"unit\":\"MIN\"},{\"step\":1,\"unit\":\"DAY\"}],\"disableTypePlugin\":false,\"visType\":\"METRIC\",\"combineTags\":[],\"distinctCombineTags\":[],\"distinctTags\":[],\"multiTags\":[\"dyeingTag\",\"dyeingId\"],\"dyeing\":false,\"numTags\":null,\"strTags\":null,\"logAggTags\":[\"me",
+  "response": null
+ },
+ "direct_tags_save": {
+  "request": {
+   "metricId": "1160900",
+   "scoutTagList": [
+    {
+     "metricId": "1160900",
+     "tagName": "node",
+     "desc": "打点节点",
+     "type": "codec",
+     "limit": 50,
+     "mandatory": false
+    }
+   ]
+  },
+  "response_text": "{\"code\":10000,\"message\":\"success\",\"result\":{\"node\":1},\"success\":true}",
+  "response": {
+   "code": 10000,
+   "message": "success",
+   "result": {
+    "node": 1
+   },
+   "success": true
+  }
+ },
+ "direct_definition": {
+  "request": {
+   "items": [
+    {
+     "metricId": "1160900",
+     "definition": "CatPaw 临时测试指标（接口直调更新口径，可删除）",
+     "appkey": "FE_rn_mzg_sales-main",
+     "title": "catpaw_capture_test"
+    }
+   ]
+  },
+  "response_text": "{\"data\":\"新增: 0, 更新: 1\",\"error\":null}",
+  "response": {
+   "data": "新增: 0, 更新: 1",
+   "error": null
+  }
+ },
+ "tags_query_981361": [
+  {
+   "metricId": 981361,
+   "id": 1,
+   "name": "981361:result",
+   "desc": "结果状态（如首页数据刷新成功/失败）",
+   "type": "codec",
+   "limit": 20,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981361,
+   "id": 3,
+   "name": "981361:path",
+   "desc": "热启场景页面路径",
+   "type": "codec",
+   "limit": 1000,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981361,
+   "id": 2,
+   "name": "981361:node",
+   "desc": "打点节点",
+   "type": "codec",
+   "limit": 50,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981361,
+   "id": 4,
+   "name": "981361:os",
+   "desc": "操作系统",
+   "type": "codec",
+   "limit": 20,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981361,
+   "id": 5,
+   "name": "981361:bundle_name",
+   "desc": "bundle名",
+   "type": "codec",
+   "limit": 20,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981361,
+   "id": 6,
+   "name": "981361:render_type",
+   "desc": "首屏渲染口径：exact/approx",
+   "type": "codec",
+   "limit": 10,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981361,
+   "id": 8,
+   "name": "981361:is_first_launch",
+   "desc": "是否首次启动（冷启去重后仅首启上报）",
+   "type": "codec",
+   "limit": 10,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981361,
+   "id": 7,
+   "name": "981361:launch_type",
+   "desc": "启动类型：cold/hot",
+   "type": "codec",
+   "limit": 10,
+   "mandatory": false,
+   "order": 0
+  }
+ ],
+ "list_items": [
+  {
+   "id": "980727",
+   "type": "FE_METRIC",
+   "title": "网络成功率",
+   "baseKeys": {
+    "f2s_project": "rn_mzg_sales-main",
+    "f2s_metric": "HttpRequestSuccessRate"
+   },
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "baseKeys",
+    "updater",
+    "updateTime",
+    "isMerge"
+   ]
+  },
+  {
+   "id": "980738",
+   "type": "FE_METRIC",
+   "title": "【seed】页面异常",
+   "baseKeys": {
+    "f2s_project": "rn_mzg_sales-main",
+    "f2s_metric": "SeedPageError"
+   },
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "baseKeys",
+    "updater",
+    "updateTime",
+    "isMerge"
+   ]
+  },
+  {
+   "id": "980742",
+   "type": "FE_METRIC",
+   "title": "【seed】页面加载",
+   "baseKeys": {
+    "f2s_project": "rn_mzg_sales-main",
+    "f2s_metric": "SeedPageLoad"
+   },
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "baseKeys",
+    "updater",
+    "updateTime",
+    "isMerge"
+   ]
+  },
+  {
+   "id": "981361",
+   "type": "FE_METRIC",
+   "title": "【喵掌柜】启动打点节点时间戳",
+   "baseKeys": {
+    "f2s_metric": "franchisee_launch_timing",
+    "f2s_project": "rn_mzg_sales-main"
+   },
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "baseKeys",
+    "updater",
+    "updateTime",
+    "isMerge"
+   ]
+  },
+  {
+   "id": "981435",
+   "type": "FE_METRIC",
+   "title": "【喵掌柜】启动分段耗时",
+   "baseKeys": {
+    "f2s_project": "rn_mzg_sales-main",
+    "f2s_metric": "franchisee_launch_duration"
+   },
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "baseKeys",
+    "updater",
+    "updateTime",
+    "isMerge"
+   ]
+  }
+ ],
+ "detail_981435": {
+  "code": 10000,
+  "message": "success",
+  "result": {
+   "id": 981435,
+   "scoutMetricKey": {
+    "type": "FE_METRIC",
+    "baseKeys": {
+     "f2s_project": "rn_mzg_sales-main",
+     "f2s_metric": "franchisee_launch_duration"
+    }
+   },
+   "config": {
+    "aggMethods": [
+     "COUNT",
+     "RECKONCOUNT",
+     "AVG",
+     "TP10",
+     "TP50",
+     "TP90",
+     "TP95",
+     "TP99",
+     "TP999"
+    ],
+    "aggSizes": [
+     {
+      "step": 1,
+      "unit": "DAY"
+     },
+     {
+      "step": 1,
+      "unit": "MIN"
+     }
+    ],
+    "disableTypePlugin": false,
+    "visType": "METRIC",
+    "combineTags": [
+     [
+      "seg",
+      "os"
+     ]
+    ],
+    "distinctCombineTags": [
+     [
+      "seg",
+      "os"
+     ]
+    ],
+    "distinctTags": [],
+    "multiTags": [
+     "dyeingTag",
+     "dyeingId"
+    ],
+    "dyeing": false,
+    "numTags": null,
+    "strTags": null,
+    "logAggTags": [
+     "message"
+    ],
+    "combineTagsSnapshot": null,
+    "distinctCombTagsSnapshot": null,
+    "valueWhenEmpty": null,
+    "metricUnit": "ms",
+    "quantileAsc": null
+   },
+   "title": "【喵掌柜】启动分段耗时",
+   "appkey": "FE_rn_mzg_sales-main",
+   "owners": [
+    "sunweiyang"
+   ],
+   "creator": "sunweiyang",
+   "updater": "sunweiyang",
+   "status": 1,
+   "ignoreType": false,
+   "metricType": null,
+   "updateTime": 1793284835000,
+   "valueMin": null,
+   "valueMax": null,
+   "dyeing": false,
+   "lid": 981435,
+   "key": "FE_METRIC"
+  },
+  "success": true
+ },
+ "tags_981435": [
+  {
+   "metricId": 981435,
+   "id": 8,
+   "name": "981435:result",
+   "desc": "首页重拉结果：success/fail（仅热启第二档）",
+   "type": "codec",
+   "limit": 10,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981435,
+   "id": 6,
+   "name": "981435:path",
+   "desc": "热启场景页面路径",
+   "type": "codec",
+   "limit": 1000,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981435,
+   "id": 2,
+   "name": "981435:os",
+   "desc": "操作系统：ios/android",
+   "type": "codec",
+   "limit": 20,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981435,
+   "id": 1,
+   "name": "981435:seg",
+   "desc": "分段口径：t0_to_seed_blocking_end/seed_blocking_end_to_first_screen_render/t0_to_first_screen_render/hot_start_enter_to_hot_page_visible/hot_home_data_refresh_start_to_hot_home_data_refresh",
+   "type": "codec",
+   "limit": 20,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981435,
+   "id": 5,
+   "name": "981435:bundle_name",
+   "desc": "RN bundle名：sales-main/sales-mine/sales-order",
+   "type": "codec",
+   "limit": 20,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981435,
+   "id": 7,
+   "name": "981435:render_type",
+   "desc": "首屏口径：approx（冷启分段继承）",
+   "type": "codec",
+   "limit": 10,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981435,
+   "id": 4,
+   "name": "981435:is_first_launch",
+   "desc": "是否首次启动",
+   "type": "codec",
+   "limit": 10,
+   "mandatory": false,
+   "order": 0
+  },
+  {
+   "metricId": 981435,
+   "id": 3,
+   "name": "981435:launch_type",
+   "desc": "启动类型：cold/hot",
+   "type": "codec",
+   "limit": 10,
+   "mandatory": false,
+   "order": 0
+  }
+ ],
+ "defs": [
+  {
+   "id": 232516,
+   "metricId": "981435",
+   "metricName": "【喵掌柜】启动分段耗时",
+   "metricType": "atom",
+   "reportChannel": "FE_METRIC",
+   "appkey": "FE_rn_mzg_sales-main",
+   "categoryId": 0,
+   "ownerIdList": [],
+   "owners": null,
+   "definition": "喵掌柜启动分段耗时（RN 层 LaunchMetricsService 上报，实时看板/告警用）。value=分段耗时(ms)，tag seg 切分：冷启三段(t0_to_seed_blocking_end/seed_blocking_end_to_first_screen_render/t0_to_first_screen_render)在 first_screen_render 成捆上报；热启两段(hot_start_enter_to_hot_page_visible/hot_home_data_refresh_start_to_hot_home_data_refresh)在档位终点上报。绝对时间戳原始点见 franchisee_launch_timing（离线对账用）。口径见 [喵掌柜启动性能打点方案|https://km.sankuai.com/collabpage/2794932456]",
+   "histories": null,
+   "creator": "system_sync",
+   "updater": "system_sync",
+   "createTime": "2026-10-29T14:40:37.000+00:00",
+   "updateTime": "2026-10-29T14:40:37.000+00:00"
+  }
+ ]
+}

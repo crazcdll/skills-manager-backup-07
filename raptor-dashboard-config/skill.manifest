@@ -1,0 +1,10 @@
+skill-manifest-version: 1
+skill-id: 853cbf46f70fe178f16d7d3bd83db021f0ae7eb621b3031b4d7c077a6da57dfa
+
+files:
+  7d33e1f688a7351af8e45cf73f4d80c2649000e326665f92f87c86f66c042270  SKILL.md
+  8facd00af49f0aaabfa7dbee29992a215c3dafbfee7c90536a4fc234faea61d2  references/api-details.md
+  6a503959cd71e4e717624ea7da4235c6a4653e43f41bae2f53658089bdb67249  references/dashboard-patterns.md
+  bdaf1a2f3ec9860b0fd490ec497b84655cc5248533d555ce684767b0e3caeaee  scripts/raptor-dashboard-setup.py
+  b32e46e0f645f65da28a52e5e1a1d42d7121133f7b25a96cee16ffe779c736f9  scripts/raptor-metric-tags.py
+  fdbd484968be8478d03fd6171f8aff9604501552791dc501361814026f1c2f37  scripts/raptor-query.py

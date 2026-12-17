@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "93d695bd-fc7c-40d6-a07f-a021675b072f",
+  "path": "raptor-fe-alarm",
+  "path_key": "raptor-fe-alarm",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

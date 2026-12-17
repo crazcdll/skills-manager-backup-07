@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "5011157a-a0fa-4ee8-9e4d-abfa49c07bf3",
+  "path": "raptor-dashboard-config",
+  "path_key": "raptor-dashboard-config",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

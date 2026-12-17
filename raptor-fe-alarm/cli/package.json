@@ -1,0 +1,20 @@
+{
+  "name": "raptor-alarm",
+  "version": "1.0.0",
+  "description": "Raptor 前端告警配置 CLI - 自动拉取历史数据、计算阈值、批量创建告警策略",
+  "main": "src/index.js",
+  "bin": {
+    "raptor-alarm": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node src/index.js help"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "keywords": ["raptor", "alarm", "meituan", "frontend", "monitoring"],
+  "author": "gaoyuqian02",
+  "license": "MIT",
+  "dependencies": {}
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "e89096ae-5781-496e-9812-28aec69396f8",
+  "path": "mrn-alarm-config",
+  "path_key": "mrn-alarm-config",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

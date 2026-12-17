@@ -1,0 +1,10 @@
+{
+  "source": "market",
+  "id": 6951,
+  "updateTime": 1774498708000,
+  "downloadTime": 1774498760317,
+  "alias": "稳定性-业务告警策略配置",
+  "intro": "Raptor 前端告警配置助手。为 Web 工程或小程序工程在 Raptor 平台配置 JS 异常率告警策略，包括：拉取7天历史 JS 异常率数据、自动分析高峰期/低峰期、计算各时段告警阈值、并通过 API 创建分级告警策略（P1 Critical）。当用户提到\"配置 Raptor 告警\"、\"配置 JS 异常告警\"、\"前端告警\"、\"小程序告警\"、\"Web 告警\"、\"帮我配置告警\"时使用。",
+  "creator": "gaoyuqian02",
+  "visibility": "partial"
+}

@@ -1,0 +1,25 @@
+skill-manifest-version: 1
+skill-id: f9919d3d2114face2afe1669748a4594e5a1e2b66ec7084ff9e5c9dbfa6f78d6
+
+files:
+  e001d19f3c1fc6e4f1b8301c70fbf2db5fb06858fe489f866e715bf50f4d19c0  .catpaw-install-meta.json
+  372165f75cb407b8f9a82b1af4c17e3c0b2bdc5b64af31074edb6bd9d58786c7  SKILL.md
+  6bbf737c48cb1c570f12c0c00d266727d3d905578fa8041d8bb682bfc8808639  cli/README.md
+  2a150b4098e4660b5e5af647d4d814f87d368ebaf92e8e12cf9cfaddaefcb050  cli/package.json
+  e64d07416505e0841a0da26ff4edb847fafc7b29dd8930a771a9534f6a419610  cli/src/commands/create.js
+  a3fda01e259cfa2d3bb23ac4c86c0f17859da074ed97d69ebf16a891ced36884  cli/src/commands/delete.js
+  8d3765d5aaec69f6b24f2d559715544815bb8f7fc9e7cb58b2c77c957ef90af9  cli/src/commands/list.js
+  9b3d7a44be0c6a996350bae15b5d5be62402b395e04b92332a674cc7e9de956d  cli/src/config/projects.js
+  d17fb9e362558d2928dd5900a8bcc164b69301e9cdff185cb9d4c7f8a27a3a38  cli/src/config/speedPoints.js
+  2e14f883b1987420d2e3ea575b9a22c906d38a562ff35946ece29d1a7bbd58e9  cli/src/index.js
+  58be1ccf7cf2eef5951ee70aaa2dbc3b0682997270816b9f20a30b5506b83a15  cli/src/lib/history.js
+  ab152c89fa236767f7d8ec5d8e3d33008089757ca6bae9839d2c5d99d31a8a6a  cli/src/lib/http.js
+  ebbc5114c8ce02398d0e14756b2227d8dcf64570b9cc997fa6579dc847ec2386  cli/src/lib/strategy.js
+  0760505c45e0810ac9cd27501efdf9888415368a73cd661d43b5332bf4ddcd4d  cli/src/lib/threshold.js
+  5001bb98c83583ef3d43830e8ba9c1307bfa04a68dbf6b7c00fa173bf1ff920c  icon.png
+  f5170e189e8c0d04b30a200b34924787109b9c90ac1e578c65a4de8af7f47439  raptor-fe-alarm.skill
+  7c7f91656d018d8044b1295e3ed3c8f16b423b7934a9569d19ce89760cb26367  references/api-templates.md
+  262c1a65e7c8ff00bd3fc2e2dadf573f8264bc75afac7c063346c14fcfd31c52  references/branch-attributes.md
+  6d14e7417289f0639125c70cb1799f013716de54f552a118e36a31906968ab40  references/branch-config.md
+  dfc9d9abdbe9e88b2d0c0f21a77966c0afabeb426b811a54030622f4c3bcd5f5  references/threshold-rules.md
+  82e1aae11ce4447abe9ed59572497889008fde10f8878b435ea2016abf8da567  references/troubleshooting.md

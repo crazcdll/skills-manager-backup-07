@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "skill_id": "8abc6de7-1e22-4d30-942b-bd2821ff881d",
+  "name": "trade-weekly-mcm-publish-summary-2",
+  "path": "trade-weekly-mcm-publish-summary-2",
+  "path_key": "trade-weekly-mcm-publish-summary-2",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}
